@@ -17,6 +17,7 @@ public sealed class ExternalDownloadRequest
     public string? SourceTitle { get; set; }
     public bool IsVideoPage { get; set; }
     public bool AudioOnly { get; set; }
+    public string? PreferredQuality { get; set; }
 }
 
 public sealed class ExternalGrabRequest

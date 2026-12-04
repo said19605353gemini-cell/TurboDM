@@ -47,7 +47,8 @@ async function sendToTurboDM({
   autoStart = false,
   sourceTitle = null,
   isVideoPage = false,
-  audioOnly = false
+  audioOnly = false,
+  preferredQuality = null
 }) {
   const settings = await getSettings();
   const cookie = await getCookieHeader(url);
@@ -64,7 +65,8 @@ async function sendToTurboDM({
         autoStart,
         sourceTitle,
         isVideoPage,
-        audioOnly
+        audioOnly,
+        preferredQuality
       })
     });
     return resp.ok;
@@ -260,7 +262,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         autoStart: Boolean(msg.autoStart),
         sourceTitle: msg.sourceTitle || sender.tab?.title || null,
         isVideoPage: Boolean(msg.isVideoPage),
-        audioOnly: Boolean(msg.audioOnly)
+        audioOnly: Boolean(msg.audioOnly),
+        preferredQuality: msg.preferredQuality || null
       });
       sendResponse({ ok });
     } else if (msg.type === "GRAB_PAGE") {

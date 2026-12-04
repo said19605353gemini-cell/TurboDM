@@ -29,6 +29,29 @@ public sealed partial class VideoSiteDownloadEngine
         }
 
         var ffmpeg = VideoSiteService.FindFfmpegExecutable(settings);
+
+        bool needsFfmpeg = item.AudioOnly ||
+                           item.SelectedFormatSelector == "__AUDIO_MP3__" ||
+                           (item.SelectedFormatSelector?.Contains('+') == true) ||
+                           string.IsNullOrWhiteSpace(item.SelectedFormatSelector);
+
+        // If user selected MP3 or HD merged format (e.g. 720p/1080p) and ffmpeg is missing, auto-install ffmpeg cleanly
+        if (string.IsNullOrWhiteSpace(ffmpeg) && needsFfmpeg &&
+            !psi.FileName.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) &&
+            !psi.FileName.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                item.Description = string.IsNullOrWhiteSpace(item.Description) ? "FFmpeg kuruluyor..." : item.Description;
+                onProgress?.Invoke(item);
+                ffmpeg = await new VideoSiteService().InstallFfmpegAsync(settings, null, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Continue gracefully: for single-file streams like 360p yt-dlp still works without ffmpeg
+            }
+        }
+
         var workDir = Path.Combine(settings.TempDirectory, $"yt_{item.Id}");
         Directory.CreateDirectory(workDir);
         Directory.CreateDirectory(item.SaveDirectory);

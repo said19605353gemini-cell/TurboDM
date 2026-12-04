@@ -270,37 +270,34 @@
       (activeVideoEl && (!activeVideoEl.currentSrc || activeVideoEl.currentSrc.startsWith("blob:")));
 
     if (hasBlobOrVideoSite) {
-      const btnVideo = document.createElement("button");
-      btnVideo.className = "menu-item";
-      btnVideo.innerHTML = `<span>🎬 Video İndir (Kalite Seç)</span><span class="badge">HD</span>`;
-      btnVideo.addEventListener("click", (e) => {
-        e.stopPropagation();
-        sendDownload({
-          url: location.href,
-          referer: location.href,
-          sourceTitle: cleanTitle(),
-          isVideoPage: true,
-          audioOnly: false,
-          autoStart: false
-        });
-      });
-      optionsEl.appendChild(btnVideo);
+      const presets = [
+        { label: "🎬 En İyi Kalite (Tüm Kaliteler...)", badge: "AUTO", cls: "badge", quality: "best", audioOnly: false },
+        { label: "📺 1080p Full HD (MP4)", badge: "1080p", cls: "badge", quality: "1080", audioOnly: false },
+        { label: "📺 720p HD (MP4)", badge: "720p", cls: "badge", quality: "720", audioOnly: false },
+        { label: "📺 480p (MP4)", badge: "480p", cls: "badge", quality: "480", audioOnly: false },
+        { label: "📺 360p (MP4)", badge: "360p", cls: "badge", quality: "360", audioOnly: false },
+        { label: "🎵 Sadece Ses İndir (MP3)", badge: "MP3", cls: "badge badge-audio", quality: "mp3", audioOnly: true },
+        { label: "🎵 Sadece Ses İndir (M4A)", badge: "M4A", cls: "badge badge-audio", quality: "m4a", audioOnly: true }
+      ];
 
-      const btnAudio = document.createElement("button");
-      btnAudio.className = "menu-item";
-      btnAudio.innerHTML = `<span>🎵 Sadece Ses İndir (MP3/M4A)</span><span class="badge badge-audio">SES</span>`;
-      btnAudio.addEventListener("click", (e) => {
-        e.stopPropagation();
-        sendDownload({
-          url: location.href,
-          referer: location.href,
-          sourceTitle: cleanTitle(),
-          isVideoPage: true,
-          audioOnly: true,
-          autoStart: false
+      for (const p of presets) {
+        const btn = document.createElement("button");
+        btn.className = "menu-item";
+        btn.innerHTML = `<span>${p.label}</span><span class="${p.cls}">${p.badge}</span>`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          sendDownload({
+            url: location.href,
+            referer: location.href,
+            sourceTitle: cleanTitle(),
+            isVideoPage: true,
+            audioOnly: p.audioOnly,
+            preferredQuality: p.quality,
+            autoStart: false
+          });
         });
-      });
-      optionsEl.appendChild(btnAudio);
+        optionsEl.appendChild(btn);
+      }
     }
 
     for (const s of streams.slice(0, 6)) {

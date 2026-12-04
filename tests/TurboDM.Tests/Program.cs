@@ -526,6 +526,17 @@ await RunTestAsync("9. VideoSiteService URL detection, metadata parsing & progre
     Assert(probe.VideoFormats.Any(f => f.Resolution == "1080p"), "1080p option missing");
     Assert(probe.VideoFormats.Any(f => f.FormatSelector == "__AUDIO_MP3__"), "MP3 option missing");
 
+    var probeNoFfmpeg = new UrlProbeResult();
+    VideoSiteService.ParseYtDlpMetadataJson(sampleJson, hasFfmpeg: false, probeNoFfmpeg);
+    Assert(probeNoFfmpeg.VideoFormats.Any(f => f.Height == 1080), "1080p should remain visible even before FFmpeg install");
+    Assert(probeNoFfmpeg.VideoFormats.Any(f => f.Height == 720), "720p should remain visible even before FFmpeg install");
+    Assert(probeNoFfmpeg.VideoFormats.Any(f => f.Height == 360), "360p option missing");
+    Assert(probeNoFfmpeg.VideoFormats.Any(f => f.FormatSelector == "__AUDIO_MP3__"), "MP3 should remain visible even before FFmpeg install");
+
+    var presets = VideoSiteService.CreateStandardPresets();
+    Assert(presets.Any(p => p.Height == 720) && presets.Any(p => p.Height == 360) && presets.Any(p => p.FormatSelector == "__AUDIO_MP3__"),
+        "Standard presets missing 720p/360p/MP3");
+
     var dl = new DownloadItem { Segments = [new SegmentInfo { Index = 0 }] };
     Assert(VideoSiteDownloadEngine.ParseProgressLine("[download]  42.5% of ~ 100.00MiB at    5.00MiB/s ETA 00:11", dl), "Progress line parse failed");
     Assert(dl.TotalBytes > 100_000_000 && dl.DownloadedBytes > 40_000_000 && dl.SpeedBytesPerSec > 5_000_000, "Parsed metrics out of range");
@@ -592,11 +603,11 @@ await RunTestAsync("10. VideoSiteDownloadEngine end-to-end process execution & B
 
     using var http = new HttpClient();
     var body = new StringContent(
-        JsonSerializer.Serialize(new { url = "https://www.youtube.com/watch?v=xyz", isVideoPage = true, audioOnly = true }),
+        JsonSerializer.Serialize(new { url = "https://www.youtube.com/watch?v=xyz", isVideoPage = true, audioOnly = true, preferredQuality = "mp3" }),
         Encoding.UTF8, "application/json");
     var resp = await http.PostAsync($"http://127.0.0.1:{port}/api/download", body);
     Assert(resp.StatusCode == HttpStatusCode.Accepted, "Bridge did not accept video page request");
-    Assert(gotReq is { IsVideoPage: true, AudioOnly: true }, "Video flags were not preserved by bridge");
+    Assert(gotReq is { IsVideoPage: true, AudioOnly: true, PreferredQuality: "mp3" }, "Video flags / quality were not preserved by bridge");
 });
 
 await serverCts.CancelAsync();

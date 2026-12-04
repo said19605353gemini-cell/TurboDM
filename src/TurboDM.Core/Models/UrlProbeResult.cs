@@ -27,8 +27,10 @@ public sealed class VideoFormatInfo
     public string DirectUrl { get; set; } = string.Empty;
     public string Extension { get; set; } = "mp4";
     public string Resolution { get; set; } = string.Empty;
+    public int? Height { get; set; }
     public long EstimatedBytes { get; set; } = -1;
     public bool IsAudioOnly { get; set; }
+    public bool RequiresFfmpeg { get; set; }
     public string DisplayName { get; set; } = string.Empty;
 }
 

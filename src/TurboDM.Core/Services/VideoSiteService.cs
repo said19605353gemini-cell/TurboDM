@@ -480,20 +480,17 @@ public sealed partial class VideoSiteService
 
         formats.Add(new VideoFormatInfo
         {
-            FormatSelector = hasFfmpeg
-                ? "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
-                : "best[ext=mp4]/best",
+            FormatSelector = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best",
             Extension = "mp4",
             Resolution = "Auto",
             EstimatedBytes = bestSingleOrMergedSize,
-            DisplayName = hasFfmpeg
-                ? "En İyi Kalite (Otomatik MP4)"
-                : "En İyi Tek Dosya (MP4 - FFmpeg olmadan)"
+            RequiresFfmpeg = true,
+            DisplayName = "En İyi Kalite (Otomatik MP4)"
         });
 
-        // Distinct resolutions sorted high to low
+        // Always expose all video heights (e.g. 2160p, 1080p, 720p, 480p, 360p) — FFmpeg is auto-installed if merging is needed
         var heights = rawFormats
-            .Where(f => f.HasVideo && f.Height >= 144 && (hasFfmpeg || f.HasAudio))
+            .Where(f => f.HasVideo && f.Height >= 144)
             .GroupBy(f => f.Height)
             .OrderByDescending(g => g.Key);
 
@@ -520,9 +517,10 @@ public sealed partial class VideoSiteService
             };
             string sizeStr = est > 0 ? $" (~{CategoryClassifier.FormatBytes(est)})" : "";
 
-            string selector = hasFfmpeg
-                ? $"bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={h}]+bestaudio/best[height<={h}]"
-                : bestForH.Id;
+            // Prefer single muxed file if one exists (e.g. 360p itag 18) when ffmpeg isn't installed, otherwise merge bestvideo+bestaudio
+            string selector = bestForH.HasAudio && !hasFfmpeg
+                ? $"best[height<={h}][ext=mp4]/best[height<={h}]"
+                : $"bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={h}]+bestaudio/best[height<={h}]";
 
             formats.Add(new VideoFormatInfo
             {
@@ -530,24 +528,24 @@ public sealed partial class VideoSiteService
                 DirectUrl = bestForH.HasAudio ? bestForH.Url : string.Empty,
                 Extension = "mp4",
                 Resolution = $"{h}p",
+                Height = h,
                 EstimatedBytes = est,
+                RequiresFfmpeg = !(bestForH.HasAudio),
                 DisplayName = $"{label} MP4{sizeStr}"
             });
         }
 
-        // Audio-only options
+        // Audio-only options — always available (FFmpeg auto-installed on demand for MP3)
         string audioSizeStr = bestAudioSize > 0 ? $" (~{CategoryClassifier.FormatBytes(bestAudioSize)})" : "";
-        if (hasFfmpeg)
+        formats.Add(new VideoFormatInfo
         {
-            formats.Add(new VideoFormatInfo
-            {
-                FormatSelector = "__AUDIO_MP3__",
-                Extension = "mp3",
-                IsAudioOnly = true,
-                EstimatedBytes = bestAudioSize > 0 ? bestAudioSize : -1,
-                DisplayName = $"Sadece Ses - MP3{audioSizeStr}"
-            });
-        }
+            FormatSelector = "__AUDIO_MP3__",
+            Extension = "mp3",
+            IsAudioOnly = true,
+            RequiresFfmpeg = true,
+            EstimatedBytes = bestAudioSize > 0 ? bestAudioSize : -1,
+            DisplayName = $"Sadece Ses - MP3{audioSizeStr}"
+        });
 
         formats.Add(new VideoFormatInfo
         {
@@ -561,6 +559,17 @@ public sealed partial class VideoSiteService
         result.VideoFormats = formats;
         result.TotalBytes = formats[0].EstimatedBytes;
     }
+
+    public static List<VideoFormatInfo> CreateStandardPresets() =>
+    [
+        new() { FormatSelector = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best", Extension = "mp4", Resolution = "Auto", RequiresFfmpeg = true, DisplayName = "En İyi Kalite (Otomatik MP4)" },
+        new() { FormatSelector = "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]", Extension = "mp4", Resolution = "1080p", Height = 1080, RequiresFfmpeg = true, DisplayName = "1080p Full HD MP4" },
+        new() { FormatSelector = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]", Extension = "mp4", Resolution = "720p", Height = 720, RequiresFfmpeg = true, DisplayName = "720p HD MP4" },
+        new() { FormatSelector = "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=480]+bestaudio/best[height<=480]", Extension = "mp4", Resolution = "480p", Height = 480, RequiresFfmpeg = true, DisplayName = "480p MP4" },
+        new() { FormatSelector = "best[height<=360][ext=mp4]/bestvideo[height<=360]+bestaudio/best[height<=360]", Extension = "mp4", Resolution = "360p", Height = 360, DisplayName = "360p MP4" },
+        new() { FormatSelector = "__AUDIO_MP3__", Extension = "mp3", IsAudioOnly = true, RequiresFfmpeg = true, DisplayName = "Sadece Ses - MP3" },
+        new() { FormatSelector = "bestaudio[ext=m4a]/bestaudio", Extension = "m4a", IsAudioOnly = true, DisplayName = "Sadece Ses - M4A" }
+    ];
 
     private static async Task<string> RunYtDlpMetadataJsonAsync(
         ProcessStartInfo psi,

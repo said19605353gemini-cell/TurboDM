@@ -15,6 +15,7 @@ public partial class AddDownloadDialog : Window
     private bool _userEditedFileName;
     private readonly bool _forceVideoPage;
     private readonly bool _preferAudioOnly;
+    private readonly string? _preferredQuality;
 
     public string? Referer { get; set; }
     public string? UserAgent { get; set; }
@@ -27,12 +28,14 @@ public partial class AddDownloadDialog : Window
         string? initialUrl = null,
         string? suggestedFileName = null,
         bool isVideoPage = false,
-        bool audioOnly = false)
+        bool audioOnly = false,
+        string? preferredQuality = null)
     {
         InitializeComponent();
         _manager = manager;
         _forceVideoPage = isVideoPage;
         _preferAudioOnly = audioOnly;
+        _preferredQuality = preferredQuality;
 
         var queues = _manager.GetQueuesSnapshot();
         QueueCombo.ItemsSource = queues;
@@ -59,6 +62,15 @@ public partial class AddDownloadDialog : Window
         if (!string.IsNullOrWhiteSpace(initialUrl))
         {
             UrlTextBox.Text = initialUrl.Trim();
+            if (_forceVideoPage || VideoSiteService.IsKnownVideoSiteUrl(UrlTextBox.Text))
+            {
+                var presets = VideoSiteService.CreateStandardPresets();
+                QualityLabel.Visibility = Visibility.Visible;
+                QualityCombo.Visibility = Visibility.Visible;
+                QualityCombo.ItemsSource = presets;
+                QualityCombo.DisplayMemberPath = nameof(VideoFormatInfo.DisplayName);
+                SelectPreferredQuality(presets);
+            }
             Loaded += async (_, _) => await ProbeCurrentUrlAsync();
         }
         else
@@ -132,14 +144,7 @@ public partial class AddDownloadDialog : Window
                 QualityCombo.Visibility = Visibility.Visible;
                 QualityCombo.ItemsSource = res.VideoFormats;
                 QualityCombo.DisplayMemberPath = nameof(VideoFormatInfo.DisplayName);
-
-                int idx = 0;
-                if (_preferAudioOnly)
-                {
-                    int audioIdx = res.VideoFormats.FindIndex(f => f.IsAudioOnly);
-                    if (audioIdx >= 0) idx = audioIdx;
-                }
-                QualityCombo.SelectedIndex = idx;
+                SelectPreferredQuality(res.VideoFormats);
             }
             else if (res.IsHlsPlaylist && res.HlsVariants.Count > 0)
             {
@@ -162,6 +167,37 @@ public partial class AddDownloadDialog : Window
         {
             ProbeButton.IsEnabled = true;
         }
+    }
+
+    private void SelectPreferredQuality(List<VideoFormatInfo> formats)
+    {
+        if (formats.Count == 0) return;
+
+        int idx = 0;
+        if (!string.IsNullOrWhiteSpace(_preferredQuality))
+        {
+            var q = _preferredQuality.Trim().ToLowerInvariant();
+            if (q == "mp3")
+            {
+                idx = formats.FindIndex(f => f.FormatSelector == "__AUDIO_MP3__");
+            }
+            else if (q == "m4a")
+            {
+                idx = formats.FindIndex(f => f.IsAudioOnly && f.Extension.Equals("m4a", StringComparison.OrdinalIgnoreCase));
+            }
+            else if (int.TryParse(q, out int targetH))
+            {
+                idx = formats.FindIndex(f => f.Height == targetH);
+                if (idx < 0)
+                    idx = formats.FindIndex(f => f.Height.HasValue && f.Height <= targetH);
+            }
+        }
+        else if (_preferAudioOnly)
+        {
+            idx = formats.FindIndex(f => f.IsAudioOnly);
+        }
+
+        QualityCombo.SelectedIndex = Math.Max(0, idx);
     }
 
     private void QualityCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)

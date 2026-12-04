@@ -8,8 +8,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const dlList = document.getElementById("dl-list");
   const grabBtn = document.getElementById("grab-btn");
   const videoPageCard = document.getElementById("video-page-card");
-  const dlPageVideoBtn = document.getElementById("dl-page-video-btn");
-  const dlPageAudioBtn = document.getElementById("dl-page-audio-btn");
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
@@ -22,30 +20,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch {}
   }
 
-  dlPageVideoBtn.addEventListener("click", () => {
-    if (!tab?.url) return;
-    chrome.runtime.sendMessage({
-      type: "DOWNLOAD_URL",
-      url: tab.url,
-      referer: tab.url,
-      sourceTitle: tab.title || "",
-      isVideoPage: true,
-      audioOnly: false,
-      autoStart: false
-    }, () => window.close());
-  });
-
-  dlPageAudioBtn.addEventListener("click", () => {
-    if (!tab?.url) return;
-    chrome.runtime.sendMessage({
-      type: "DOWNLOAD_URL",
-      url: tab.url,
-      referer: tab.url,
-      sourceTitle: tab.title || "",
-      isVideoPage: true,
-      audioOnly: true,
-      autoStart: false
-    }, () => window.close());
+  document.querySelectorAll(".quick-q-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!tab?.url) return;
+      const quality = btn.dataset.q || "best";
+      const audioOnly = btn.dataset.audio === "1";
+      chrome.runtime.sendMessage({
+        type: "DOWNLOAD_URL",
+        url: tab.url,
+        referer: tab.url,
+        sourceTitle: tab.title || "",
+        isVideoPage: true,
+        audioOnly,
+        preferredQuality: quality,
+        autoStart: false
+      }, () => window.close());
+    });
   });
 
   chrome.runtime.sendMessage({ type: "GET_BRIDGE_STATUS" }, (resp) => {
