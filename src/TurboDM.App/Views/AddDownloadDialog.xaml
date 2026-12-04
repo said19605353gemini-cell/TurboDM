@@ -45,7 +45,7 @@
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                     <TextBlock Text="YouTube / Video siteleri için Video Motoru (yt-dlp) gerekli" FontWeight="SemiBold" Foreground="#FBBF24"/>
                     <TextBlock x:Name="InstallToolsProgressText" Text="Tek tıkla resmi yt-dlp.exe indirip kalite seçeneklerini açabilirsiniz."
-                               FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                               FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                 </StackPanel>
                 <Button x:Name="InstallYtDlpBtn" Grid.Column="1" Content="Şimdi Kur" Style="{StaticResource AccentButton}"
                         Click="InstallYtDlpBtn_Click"/>

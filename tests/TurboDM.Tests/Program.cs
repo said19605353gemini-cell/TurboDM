@@ -7,6 +7,14 @@ using System.Text.Json;
 using TurboDM.Core.Models;
 using TurboDM.Core.Services;
 
+if (args.Contains("--install-ytdlp"))
+{
+    var svc = new VideoSiteService();
+    var path = await svc.InstallYtDlpAsync(new AppSettings(), new Progress<double>(p => Console.Write($"\r{p:0}% ")));
+    Console.WriteLine($"\nInstalled={path}");
+    return 0;
+}
+
 var testRoot = Path.Combine(Path.GetTempPath(), $"TurboDM_TestSuite_{Guid.NewGuid():N}");
 Directory.CreateDirectory(testRoot);
 

@@ -19,11 +19,11 @@ public sealed partial class VideoSiteDownloadEngine
         item.Status = DownloadStatus.Probing;
         onProgress?.Invoke(item);
 
-        var ytDlp = VideoSiteService.FindYtDlpExecutable(settings);
-        if (string.IsNullOrWhiteSpace(ytDlp))
+        var psi = VideoSiteService.CreateYtDlpProcessStartInfo(settings);
+        if (psi is null)
         {
             item.Status = DownloadStatus.Error;
-            item.ErrorMessage = "Video motoru (yt-dlp.exe) bulunamadı. Ayarlar veya Ekle penceresinden tek tıkla kurabilirsiniz.";
+            item.ErrorMessage = "Video motoru (yt-dlp) bulunamadı. Ayarlar veya Ekle penceresinden tek tıkla kurabilirsiniz.";
             onProgress?.Invoke(item);
             return;
         }
@@ -39,17 +39,6 @@ public sealed partial class VideoSiteDownloadEngine
         baseTitle = CategoryClassifier.SanitizeFileName(baseTitle);
 
         var outTemplate = Path.Combine(workDir, $"{baseTitle}.%(ext)s");
-
-        var psi = new ProcessStartInfo
-        {
-            FileName = ytDlp,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-            StandardOutputEncoding = System.Text.Encoding.UTF8,
-            StandardErrorEncoding = System.Text.Encoding.UTF8
-        };
 
         psi.ArgumentList.Add("--newline");
         psi.ArgumentList.Add("--progress");

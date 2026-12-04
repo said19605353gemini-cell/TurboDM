@@ -97,7 +97,7 @@ public partial class SettingsWindow : Window
 
     private void RefreshVideoToolsStatus()
     {
-        var yt = VideoSiteService.FindYtDlpExecutable(_manager.Settings);
+        var yt = VideoSiteService.FindYtDlpExecutable(_manager.Settings) ?? VideoSiteService.FindPythonYtDlpDir();
         YtDlpStatusText.Text = yt is not null ? $"Kurulu: {yt}" : "Kurulu değil (YouTube ve video siteleri için gerekli)";
 
         var ff = VideoSiteService.FindFfmpegExecutable(_manager.Settings);

@@ -9,8 +9,16 @@ namespace TurboDM.Core.Services;
 
 public sealed partial class VideoSiteService
 {
-    public const string YtDlpReleaseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
-    public const string FfmpegEssentialsZipUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
+    public static readonly string[] YtDlpDownloadUrls =
+    [
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+    ];
+
+    public static readonly string[] FfmpegDownloadUrls =
+    [
+        "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip",
+        "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+    ];
 
     public static string ToolsDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -41,22 +49,46 @@ public sealed partial class VideoSiteService
     }
 
     public static string? FindYtDlpExecutable(AppSettings settings) =>
-        ResolveExecutable(settings.CustomYtDlpPath, "yt-dlp.exe", "yt-dlp");
+        ResolveExecutable(settings.CustomYtDlpPath, "yt-dlp.exe", "yt-dlp", verifyPeHeader: true);
 
     public static string? FindFfmpegExecutable(AppSettings settings) =>
-        ResolveExecutable(settings.CustomFfmpegPath, "ffmpeg.exe", "ffmpeg");
+        ResolveExecutable(settings.CustomFfmpegPath, "ffmpeg.exe", "ffmpeg", verifyPeHeader: true);
 
-    private static string? ResolveExecutable(string? customPath, string exeName, string unixName)
+    public static string? FindPythonYtDlpDir()
     {
-        if (!string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath))
+        var dir = Path.Combine(ToolsDirectory, "py_ytdlp");
+        return Directory.Exists(Path.Combine(dir, "yt_dlp")) ? dir : null;
+    }
+
+    public static string? FindPythonExecutable()
+    {
+        foreach (var candidate in new[] { "py.exe", "python.exe" })
+        {
+            var found = ResolveExecutable(null, candidate, candidate, verifyPeHeader: false);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    private static string? ResolveExecutable(string? customPath, string exeName, string unixName, bool verifyPeHeader)
+    {
+        bool IsValid(string path)
+        {
+            if (!File.Exists(path)) return false;
+            if (!verifyPeHeader || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                return true;
+            return IsValidWindowsExe(path);
+        }
+
+        if (!string.IsNullOrWhiteSpace(customPath) && IsValid(customPath))
             return customPath;
 
         var toolPath = Path.Combine(ToolsDirectory, exeName);
-        if (File.Exists(toolPath))
+        if (IsValid(toolPath))
             return toolPath;
 
         var localPath = Path.Combine(AppContext.BaseDirectory, exeName);
-        if (File.Exists(localPath))
+        if (IsValid(localPath))
             return localPath;
 
         var pathEnv = Environment.GetEnvironmentVariable("PATH");
@@ -67,15 +99,28 @@ public sealed partial class VideoSiteService
                 try
                 {
                     var p1 = Path.Combine(dir.Trim(), exeName);
-                    if (File.Exists(p1)) return p1;
+                    if (IsValid(p1)) return p1;
                     var p2 = Path.Combine(dir.Trim(), unixName);
-                    if (File.Exists(p2)) return p2;
+                    if (IsValid(p2)) return p2;
                 }
                 catch { }
             }
         }
 
         return null;
+    }
+
+    public static bool IsValidWindowsExe(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length < 1024) return false;
+            Span<byte> hdr = stackalloc byte[2];
+            using var fs = File.OpenRead(path);
+            return fs.Read(hdr) == 2 && hdr[0] == (byte)'M' && hdr[1] == (byte)'Z';
+        }
+        catch { return false; }
     }
 
     public async Task<string> InstallYtDlpAsync(
@@ -87,28 +132,105 @@ public sealed partial class VideoSiteService
         var targetPath = Path.Combine(ToolsDirectory, "yt-dlp.exe");
         var tempPath = targetPath + ".tmp";
 
-        using var client = HttpClientFactory.Create(settings, TimeSpan.FromMinutes(10));
-        using var resp = await client.GetAsync(YtDlpReleaseUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        resp.EnsureSuccessStatusCode();
+        // Remove any previously corrupted/HTML file
+        if (File.Exists(targetPath) && !IsValidWindowsExe(targetPath))
+            try { File.Delete(targetPath); } catch { }
 
-        long? total = resp.Content.Headers.ContentLength;
-        await using (var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-        await using (var dst = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, useAsync: true))
+        Exception? lastEx = null;
+        foreach (var url in YtDlpDownloadUrls)
         {
-            var buf = new byte[65536];
-            long readTotal = 0;
-            int read;
-            while ((read = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
+            for (int attempt = 1; attempt <= 3; attempt++)
             {
-                await dst.WriteAsync(buf.AsMemory(0, read), ct).ConfigureAwait(false);
-                readTotal += read;
-                if (total > 0)
-                    progress?.Report(Math.Clamp((double)readTotal / total.Value * 100.0, 0, 100));
+                try
+                {
+                    using var client = HttpClientFactory.Create(settings, TimeSpan.FromMinutes(10));
+                    using var resp = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                    resp.EnsureSuccessStatusCode();
+
+                    var mediaType = resp.Content.Headers.ContentType?.MediaType ?? "";
+                    if (mediaType.Contains("html", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException($"Sunucu çalıştırılabilir dosya yerine HTML döndürdü ({url}).");
+
+                    long? total = resp.Content.Headers.ContentLength;
+                    await using (var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
+                    await using (var dst = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, useAsync: true))
+                    {
+                        var buf = new byte[65536];
+                        long readTotal = 0;
+                        int read;
+                        while ((read = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
+                        {
+                            await dst.WriteAsync(buf.AsMemory(0, read), ct).ConfigureAwait(false);
+                            readTotal += read;
+                            if (total > 0)
+                                progress?.Report(Math.Clamp((double)readTotal / total.Value * 100.0, 0, 100));
+                        }
+                    }
+
+                    if (!IsValidWindowsExe(tempPath))
+                        throw new InvalidDataException("İndirilen yt-dlp.exe geçerli bir Windows çalıştırılabilir dosyası değil.");
+
+                    File.Move(tempPath, targetPath, overwrite: true);
+                    return targetPath;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    lastEx = ex;
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                    if (attempt < 3)
+                        await Task.Delay(900 * attempt, ct).ConfigureAwait(false);
+                }
             }
         }
 
-        File.Move(tempPath, targetPath, overwrite: true);
-        return targetPath;
+        // Fallback: install yt-dlp via Python pip (uses PyPI / Fastly instead of githubusercontent)
+        var py = FindPythonExecutable();
+        if (!string.IsNullOrWhiteSpace(py))
+        {
+            try
+            {
+                var pyTarget = Path.Combine(ToolsDirectory, "py_ytdlp");
+                Directory.CreateDirectory(pyTarget);
+                var psi = new ProcessStartInfo
+                {
+                    FileName = py,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                if (Path.GetFileName(py).Equals("py.exe", StringComparison.OrdinalIgnoreCase))
+                    psi.ArgumentList.Add("-3");
+                psi.ArgumentList.Add("-m");
+                psi.ArgumentList.Add("pip");
+                psi.ArgumentList.Add("install");
+                psi.ArgumentList.Add("--upgrade");
+                psi.ArgumentList.Add("--target");
+                psi.ArgumentList.Add(pyTarget);
+                psi.ArgumentList.Add("yt-dlp");
+
+                using var proc = Process.Start(psi);
+                if (proc is not null)
+                {
+                    await proc.WaitForExitAsync(ct).ConfigureAwait(false);
+                    if (proc.ExitCode == 0 && FindPythonYtDlpDir() is not null)
+                    {
+                        progress?.Report(100);
+                        return pyTarget;
+                    }
+                }
+            }
+            catch (Exception pipEx)
+            {
+                lastEx = new AggregateException(lastEx ?? pipEx, pipEx);
+            }
+        }
+
+        throw lastEx ?? new InvalidOperationException("yt-dlp indirilemedi.");
     }
 
     public async Task<string> InstallFfmpegAsync(
@@ -123,25 +245,57 @@ public sealed partial class VideoSiteService
 
         try
         {
-            using var client = HttpClientFactory.Create(settings, TimeSpan.FromMinutes(20));
-            using var resp = await client.GetAsync(FfmpegEssentialsZipUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
+            Exception? lastEx = null;
+            bool downloaded = false;
 
-            long? total = resp.Content.Headers.ContentLength;
-            await using (var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-            await using (var dst = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, useAsync: true))
+            foreach (var url in FfmpegDownloadUrls)
             {
-                var buf = new byte[65536];
-                long readTotal = 0;
-                int read;
-                while ((read = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
+                for (int attempt = 1; attempt <= 2 && !downloaded; attempt++)
                 {
-                    await dst.WriteAsync(buf.AsMemory(0, read), ct).ConfigureAwait(false);
-                    readTotal += read;
-                    if (total > 0)
-                        progress?.Report(Math.Clamp((double)readTotal / total.Value * 95.0, 0, 95));
+                    try
+                    {
+                        using var client = HttpClientFactory.Create(settings, TimeSpan.FromMinutes(20));
+                        using var resp = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                        resp.EnsureSuccessStatusCode();
+
+                        var mediaType = resp.Content.Headers.ContentType?.MediaType ?? "";
+                        if (mediaType.Contains("html", StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidDataException($"Sunucu zip yerine HTML döndürdü ({url}).");
+
+                        long? total = resp.Content.Headers.ContentLength;
+                        await using (var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
+                        await using (var dst = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, useAsync: true))
+                        {
+                            var buf = new byte[65536];
+                            long readTotal = 0;
+                            int read;
+                            while ((read = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
+                            {
+                                await dst.WriteAsync(buf.AsMemory(0, read), ct).ConfigureAwait(false);
+                                readTotal += read;
+                                if (total > 0)
+                                    progress?.Report(Math.Clamp((double)readTotal / total.Value * 95.0, 0, 95));
+                            }
+                        }
+                        downloaded = true;
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        lastEx = ex;
+                        try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { }
+                        if (attempt < 2)
+                            await Task.Delay(800, ct).ConfigureAwait(false);
+                    }
                 }
+                if (downloaded) break;
             }
+
+            if (!downloaded)
+                throw lastEx ?? new InvalidOperationException("FFmpeg indirilemedi.");
 
             using (var archive = ZipFile.OpenRead(zipPath))
             {
@@ -166,6 +320,48 @@ public sealed partial class VideoSiteService
         }
     }
 
+    public static ProcessStartInfo? CreateYtDlpProcessStartInfo(AppSettings settings)
+    {
+        var ytDlpExe = FindYtDlpExecutable(settings);
+        if (!string.IsNullOrWhiteSpace(ytDlpExe))
+        {
+            return new ProcessStartInfo
+            {
+                FileName = ytDlpExe,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8,
+                StandardErrorEncoding = System.Text.Encoding.UTF8
+            };
+        }
+
+        var pyDir = FindPythonYtDlpDir();
+        var pyExe = FindPythonExecutable();
+        if (!string.IsNullOrWhiteSpace(pyDir) && !string.IsNullOrWhiteSpace(pyExe))
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = pyExe,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8,
+                StandardErrorEncoding = System.Text.Encoding.UTF8
+            };
+            if (Path.GetFileName(pyExe).Equals("py.exe", StringComparison.OrdinalIgnoreCase))
+                psi.ArgumentList.Add("-3");
+            psi.ArgumentList.Add("-m");
+            psi.ArgumentList.Add("yt_dlp");
+            psi.Environment["PYTHONPATH"] = pyDir;
+            return psi;
+        }
+
+        return null;
+    }
+
     public async Task<UrlProbeResult> ProbeVideoPageAsync(
         string url,
         AppSettings settings,
@@ -180,13 +376,13 @@ public sealed partial class VideoSiteService
             IsResumable = true
         };
 
-        var ytDlp = FindYtDlpExecutable(settings);
-        if (!string.IsNullOrWhiteSpace(ytDlp))
+        var psiBase = CreateYtDlpProcessStartInfo(settings);
+        if (psiBase is not null)
         {
             var hasFfmpeg = !string.IsNullOrWhiteSpace(FindFfmpegExecutable(settings));
             try
             {
-                var json = await RunYtDlpMetadataJsonAsync(ytDlp, url, settings, template, ct).ConfigureAwait(false);
+                var json = await RunYtDlpMetadataJsonAsync(psiBase, url, settings, template, ct).ConfigureAwait(false);
                 if (!string.IsNullOrWhiteSpace(json))
                 {
                     ParseYtDlpMetadataJson(json, hasFfmpeg, result);
@@ -367,23 +563,12 @@ public sealed partial class VideoSiteService
     }
 
     private static async Task<string> RunYtDlpMetadataJsonAsync(
-        string ytDlpPath,
+        ProcessStartInfo psi,
         string url,
         AppSettings settings,
         DownloadItem? template,
         CancellationToken ct)
     {
-        var psi = new ProcessStartInfo
-        {
-            FileName = ytDlpPath,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-            StandardOutputEncoding = System.Text.Encoding.UTF8,
-            StandardErrorEncoding = System.Text.Encoding.UTF8
-        };
-
         psi.ArgumentList.Add("--no-playlist");
         psi.ArgumentList.Add("--dump-single-json");
         psi.ArgumentList.Add("--no-warnings");
