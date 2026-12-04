@@ -11,6 +11,8 @@ out/
 *.tmp
 *.log
 TestResults/
+TurboDM-Hazir/
+*.zip
 
 ## OS
 Thumbs.db

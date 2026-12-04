@@ -162,17 +162,11 @@ public partial class SettingsWindow : Window
 
     private void OpenExtFolder_Click(object sender, RoutedEventArgs e)
     {
-        var candidates = new[]
-        {
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "BrowserExtension")),
-            Path.Combine(AppContext.BaseDirectory, "BrowserExtension"),
-            @"C:\Users\SaidNurs\.gemini\antigravity\scratch\TurboDM\BrowserExtension"
-        };
-        var folder = candidates.FirstOrDefault(Directory.Exists);
+        var folder = BrowserSetupWindow.ResolveExtensionFolder();
         if (folder is not null)
             SystemPowerService.OpenFolder(folder);
         else
-            System.Windows.MessageBox.Show("BrowserExtension klasörü bulunamadı.", "TurboDM", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show("Tarayıcı eklentisi klasörü bulunamadı.", "TurboDM", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

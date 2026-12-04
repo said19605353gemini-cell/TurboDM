@@ -127,23 +127,23 @@
             </TabItem>
 
             <!-- Tab 4: Browser Integration -->
-            <TabItem Header="Tarayıcı Entegrasyonu">
+            <TabItem Header="Tarayıcı Eklentisi">
                 <StackPanel Margin="14">
-                    <CheckBox x:Name="BridgeEnabledCheck" Content="Chrome / Edge / Brave tarayıcı eklentisi köprüsünü etkinleştir"
+                    <CheckBox x:Name="BridgeEnabledCheck" Content="Chrome / Edge / Brave tarayıcı eklentisi bağlantısını açık tut"
                               Style="{StaticResource ModernCheckBox}" Margin="0,0,0,10"/>
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <TextBlock Text="Yerel API Portu (127.0.0.1):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="Bağlantı Portu:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <TextBox x:Name="BridgePortBox" Width="90" Style="{StaticResource ModernTextBox}" Margin="0,0,12,0"/>
-                        <TextBlock x:Name="BridgeStatusText" Text="Aktif" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}"/>
+                        <TextBlock x:Name="BridgeStatusText" Text="Hazır" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}"/>
                     </StackPanel>
 
                     <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderBrushSubtle}"
                             BorderThickness="1" CornerRadius="8" Padding="12">
                         <StackPanel>
-                            <TextBlock Text="Tarayıcı Eklentisi Nasıl Kurulur?" FontWeight="Bold" FontSize="13.5" Margin="0,0,0,6"/>
+                            <TextBlock Text="Tarayıcıya Eklenti Nasıl Eklenir?" FontWeight="Bold" FontSize="13.5" Margin="0,0,0,6"/>
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" LineHeight="20"
-                                       Text="1. Chrome veya Edge adres çubuğuna chrome://extensions (veya edge://extensions) yazın.&#x0a;2. Sağ üstten 'Geliştirici modu' (Developer mode) anahtarını açın.&#x0a;3. 'Paketlenmemiş öğe yükle' (Load unpacked) butonuna tıklayıp aşağıdaki eklenti klasörünü seçin.&#x0a;4. Artık indirmeler, sağ tık menüsü ve YouTube/video oynatıcılarının sağ üstündeki İndir butonu otomatik aktif olur!"/>
+                                       Text="1. Chrome veya Edge'de chrome://extensions (veya edge://extensions) sayfasını açın.&#x0a;2. Sağ üstten 'Geliştirici modu' (Developer mode) anahtarını açın.&#x0a;3. 'Paketlenmemiş öğe yükle' butonuna tıklayıp aşağıdaki eklenti klasörünü seçin (veya sürükleyip bırakın)."/>
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <Button Content="Eklenti Klasörünü Aç" Style="{StaticResource AccentButton}" Click="OpenExtFolder_Click"/>
                             </StackPanel>
@@ -152,10 +152,10 @@
                 </StackPanel>
             </TabItem>
 
-            <!-- Tab 5: Video Siteleri (yt-dlp & FFmpeg) -->
-            <TabItem Header="Video Siteleri">
+            <!-- Tab 5: Video Siteleri -->
+            <TabItem Header="Video İndirme">
                 <StackPanel Margin="14">
-                    <TextBlock Text="YouTube, TikTok, Instagram, X, Vimeo ve 1000+ Video Sitesi Motoru" FontWeight="Bold" FontSize="13.5" Margin="0,0,0,8"/>
+                    <TextBlock Text="YouTube, TikTok, Instagram, X, Vimeo ve Video Siteleri Desteği" FontWeight="Bold" FontSize="13.5" Margin="0,0,0,8"/>
 
                     <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderBrushSubtle}"
                             BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
@@ -165,10 +165,10 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="yt-dlp Video Motoru" FontWeight="SemiBold"/>
+                                <TextBlock Text="Video İndirme Motoru" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="YtDlpStatusText" Text="Kontrol ediliyor..." FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
                             </StackPanel>
-                            <Button x:Name="DownloadYtDlpSettingsBtn" Grid.Column="1" Content="yt-dlp İndir / Güncelle"
+                            <Button x:Name="DownloadYtDlpSettingsBtn" Grid.Column="1" Content="Kur / Güncelle"
                                     Style="{StaticResource AccentButton}" Click="DownloadYtDlpSettingsBtn_Click"/>
                         </Grid>
                     </Border>
@@ -181,18 +181,22 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="FFmpeg (1080p/4K Video+Ses Birleştirme &amp; MP3 Dönüştürme)" FontWeight="SemiBold"/>
+                                <TextBlock Text="HD Birleştirme ve MP3 Dönüştürücü" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="FfmpegStatusText" Text="Kontrol ediliyor..." FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
                             </StackPanel>
-                            <Button x:Name="DownloadFfmpegSettingsBtn" Grid.Column="1" Content="FFmpeg İndir"
+                            <Button x:Name="DownloadFfmpegSettingsBtn" Grid.Column="1" Content="İndir / Kur"
                                     Style="{StaticResource ModernButton}" Click="DownloadFfmpegSettingsBtn_Click"/>
                         </Grid>
                     </Border>
 
-                    <TextBlock Text="Özel yt-dlp.exe yolu (isteğe bağlı):" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,4"/>
-                    <TextBox x:Name="CustomYtDlpBox" Style="{StaticResource ModernTextBox}" Margin="0,0,0,8"/>
-                    <TextBlock Text="Özel ffmpeg.exe yolu (isteğe bağlı):" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
-                    <TextBox x:Name="CustomFfmpegBox" Style="{StaticResource ModernTextBox}"/>
+                    <Expander Header="Özel Dosya Yolları (İsteğe Bağlı)" Foreground="{DynamicResource TextSecondary}">
+                        <StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="Özel yt-dlp.exe yolu:" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,4"/>
+                            <TextBox x:Name="CustomYtDlpBox" Style="{StaticResource ModernTextBox}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Özel ffmpeg.exe yolu:" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="CustomFfmpegBox" Style="{StaticResource ModernTextBox}"/>
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
             </TabItem>
         </TabControl>

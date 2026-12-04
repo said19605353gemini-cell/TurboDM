@@ -82,7 +82,7 @@ public partial class AddDownloadDialog : Window
     private void ConnectionsSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (ConnectionsLabel is not null)
-            ConnectionsLabel.Text = $"Paralel Bağlantı (Segment): {(int)e.NewValue}";
+            ConnectionsLabel.Text = $"İndirme Hızı Bağlantısı: {(int)e.NewValue}";
     }
 
     private async void ProbeButton_Click(object sender, RoutedEventArgs e)
@@ -99,7 +99,7 @@ public partial class AddDownloadDialog : Window
         _probeCts = new CancellationTokenSource();
         var ct = _probeCts.Token;
 
-        ProbeStatusText.Text = "Sunucudan dosya / video bilgileri alınıyor...";
+        ProbeStatusText.Text = "Dosya / video bilgileri kontrol ediliyor...";
         ProbeButton.IsEnabled = false;
         ToolsBanner.Visibility = Visibility.Collapsed;
 
@@ -125,7 +125,7 @@ public partial class AddDownloadDialog : Window
             {
                 ProbeStatusText.Text = $"Bilgi alınamadı: {res.ErrorMessage}";
                 FileSizeText.Text = "Bilinmiyor";
-                ResumableText.Text = "--";
+                ResumableText.Text = "";
                 return;
             }
 
@@ -134,12 +134,12 @@ public partial class AddDownloadDialog : Window
 
             UpdateSaveDirForFileName(FileNameTextBox.Text);
 
-            FileSizeText.Text = res.TotalBytes >= 0 ? CategoryClassifier.FormatBytes(res.TotalBytes) : "Bilinmiyor (Akış)";
-            ResumableText.Text = res.IsResumable ? "Evet (Çoklu Parça)" : "Hayır (Tek Bağlantı)";
+            FileSizeText.Text = res.TotalBytes >= 0 ? CategoryClassifier.FormatBytes(res.TotalBytes) : "İndirilirken belirlenecek";
+            ResumableText.Text = res.IsResumable ? "(Duraklatıp devam ettirilebilir)" : "(Tek parça akış)";
 
             if (res.IsVideoPage && res.VideoFormats.Count > 0)
             {
-                ProbeStatusText.Text = $"Video bulundu: {res.VideoTitle ?? res.FileName}";
+                ProbeStatusText.Text = $"Hazır: {res.VideoTitle ?? res.FileName}";
                 QualityLabel.Visibility = Visibility.Visible;
                 QualityCombo.Visibility = Visibility.Visible;
                 QualityCombo.ItemsSource = res.VideoFormats;

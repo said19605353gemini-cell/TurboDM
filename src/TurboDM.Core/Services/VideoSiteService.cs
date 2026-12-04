@@ -87,6 +87,10 @@ public sealed partial class VideoSiteService
         if (IsValid(toolPath))
             return toolPath;
 
+        var bundledToolsPath = Path.Combine(AppContext.BaseDirectory, "Tools", exeName);
+        if (IsValid(bundledToolsPath))
+            return bundledToolsPath;
+
         var localPath = Path.Combine(AppContext.BaseDirectory, exeName);
         if (IsValid(localPath))
             return localPath;

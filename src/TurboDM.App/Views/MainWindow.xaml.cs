@@ -162,8 +162,8 @@ public partial class MainWindow : Window
             : (clip ? "Clipboard: On" : "Clipboard: Off");
 
         BridgeStatusBadge.Text = tr
-            ? (_bridge.IsListening ? $"Tarayıcı Köprüsü: Aktif ({_bridge.Port})" : "Tarayıcı Köprüsü: Kapalı")
-            : (_bridge.IsListening ? $"Browser Bridge: Active ({_bridge.Port})" : "Browser Bridge: Off");
+            ? (_bridge.IsListening ? "Tarayıcı Bağlantısı: Hazır" : "Tarayıcı Bağlantısı: Kapalı")
+            : (_bridge.IsListening ? "Browser Extension: Ready" : "Browser Extension: Off");
 
         _tray.UpdateState(clip, _dropBasket?.IsVisible == true, active, speedText);
     }
@@ -587,17 +587,25 @@ public partial class MainWindow : Window
     private void ApplyLocalizedLabels()
     {
         Title = LocalizationService.Get("AppTitle");
-        TbAddUrl.Text = LocalizationService.Get("AddUrl");
-        TbResume.Text = LocalizationService.Get("Resume");
-        TbPause.Text = LocalizationService.Get("Pause");
+        TbAddUrl.Text = _manager.Settings.Language == AppLanguage.Turkish ? "Yeni İndirme" : "New Download";
+        TbResume.Text = _manager.Settings.Language == AppLanguage.Turkish ? "Başlat" : "Start";
+        TbPause.Text = _manager.Settings.Language == AppLanguage.Turkish ? "Duraklat" : "Pause";
         TbStopAll.Text = LocalizationService.Get("StopAll");
         TbDelete.Text = LocalizationService.Get("Delete");
-        TbBatch.Text = LocalizationService.Get("BatchDownload");
-        TbGrabber.Text = LocalizationService.Get("SiteGrabber");
-        TbScheduler.Text = LocalizationService.Get("Scheduler");
+        TbTools.Text = _manager.Settings.Language == AppLanguage.Turkish ? "Araçlar ▾" : "Tools ▾";
         TbSettings.Text = LocalizationService.Get("Settings");
-        TbBasket.Text = LocalizationService.Get("DropBasket");
     }
+
+    private void ToolsDropdownBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (ToolsMenu is not null)
+        {
+            ToolsMenu.PlacementTarget = ToolsDropdownBtn;
+            ToolsMenu.IsOpen = true;
+        }
+    }
+
+    private void BridgeStatusBadge_Click(object sender, MouseButtonEventArgs e) => OpenExtensionFolder_Click(sender, e);
 
     private void ToggleClipboardStatus_Click(object sender, RoutedEventArgs e)
     {
@@ -608,17 +616,8 @@ public partial class MainWindow : Window
 
     private void OpenExtensionFolder_Click(object sender, RoutedEventArgs e)
     {
-        var candidates = new[]
-        {
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "BrowserExtension")),
-            Path.Combine(AppContext.BaseDirectory, "BrowserExtension"),
-            @"C:\Users\SaidNurs\.gemini\antigravity\scratch\TurboDM\BrowserExtension"
-        };
-        var folder = candidates.FirstOrDefault(Directory.Exists);
-        if (folder is not null)
-            SystemPowerService.OpenFolder(folder);
-        else
-            System.Windows.MessageBox.Show("BrowserExtension klasörü bulunamadı.", "TurboDM", MessageBoxButton.OK, MessageBoxImage.Warning);
+        var win = new BrowserSetupWindow { Owner = this };
+        win.ShowDialog();
     }
 
     private void MainWindow_DragOver(object sender, System.Windows.DragEventArgs e)

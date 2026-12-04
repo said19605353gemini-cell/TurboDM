@@ -42,7 +42,7 @@ public sealed partial class VideoSiteDownloadEngine
         {
             try
             {
-                item.Description = string.IsNullOrWhiteSpace(item.Description) ? "FFmpeg kuruluyor..." : item.Description;
+                item.Description = string.IsNullOrWhiteSpace(item.Description) ? "Video dönüştürücü hazırlanıyor..." : item.Description;
                 onProgress?.Invoke(item);
                 ffmpeg = await new VideoSiteService().InstallFfmpegAsync(settings, null, ct).ConfigureAwait(false);
             }
