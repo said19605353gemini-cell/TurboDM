@@ -1,0 +1,227 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:TurboDM.Linux.Controls"
+        x:Class="TurboDM.Linux.Views.MainWindow"
+        Width="1080" Height="670"
+        MinWidth="820" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Title="TurboDM - Gelişmiş İndirme Yöneticisi">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <!-- Menu -->
+        <Menu Grid.Row="0">
+            <MenuItem Header="Görevler">
+                <MenuItem Header="Yeni İndirme..." Click="AddUrl_Click"/>
+                <MenuItem Header="Toplu İndirme..." Click="BatchDownload_Click"/>
+                <MenuItem Header="Site Yakalayıcı..." Click="SiteGrabber_Click"/>
+                <Separator/>
+                <MenuItem Header="Tümünü Durdur" Click="PauseAll_Click"/>
+                <MenuItem Header="Tamamlananları Temizle" Click="ClearCompleted_Click"/>
+                <Separator/>
+                <MenuItem Header="Çıkış" Click="ExitMenu_Click"/>
+            </MenuItem>
+            <MenuItem Header="İndirmeler">
+                <MenuItem Header="Başlat / Devam Et" Click="ResumeSelected_Click"/>
+                <MenuItem Header="Duraklat" Click="PauseSelected_Click"/>
+                <MenuItem Header="Yeniden İndir" Click="RedownloadSelected_Click"/>
+                <MenuItem Header="Özellikler / Adres Yenile..." Click="PropertiesSelected_Click"/>
+                <Separator/>
+                <MenuItem Header="Listeden Kaldır" Click="DeleteFromList_Click"/>
+                <MenuItem Header="Diskten ve Listeden Sil" Click="DeleteFromDisk_Click"/>
+            </MenuItem>
+            <MenuItem Header="Araçlar">
+                <MenuItem Header="Zamanlayıcı ve Kuyruklar..." Click="Scheduler_Click"/>
+                <MenuItem Header="Tarayıcı Eklentisi Kurulumu..." Click="OpenExtensionSetup_Click"/>
+                <MenuItem Header="Tema Değiştir (Koyu / Açık)" Click="ToggleTheme_Click"/>
+                <MenuItem Header="Dil Değiştir (TR / EN)" Click="ToggleLanguage_Click"/>
+                <Separator/>
+                <MenuItem Header="Ayarlar..." Click="Settings_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Simplified End-User Toolbar -->
+        <Border Grid.Row="1" BorderBrush="#2E3C51" BorderThickness="0,1,0,1" Padding="10,6">
+            <Grid ColumnDefinitions="*,Auto">
+                <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Click="AddUrl_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M12,4 L12,20 M4,12 L20,12" Foreground="#38BDF8" Width="20" Height="20"/>
+                            <TextBlock x:Name="TbAddUrl" Text="Yeni İndirme" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="ResumeSelected_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M7,5 L19,12 L7,19 Z" Foreground="#10B981" Width="20" Height="20"/>
+                            <TextBlock x:Name="TbResume" Text="Başlat" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="PauseSelected_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M7,5 H10 V19 H7 Z M14,5 H17 V19 H14 Z" Foreground="#F59E0B" Width="20" Height="20"/>
+                            <TextBlock x:Name="TbPause" Text="Duraklat" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="PauseAll_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M6,6 H18 V18 H6 Z" Foreground="#EF4444" Width="20" Height="20"/>
+                            <TextBlock x:Name="TbStopAll" Text="Tümünü Durdur" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="DeleteFromList_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M6,7 H18 M9,7 V5 H15 V7 M8,7 L9,19 H15 L16,7" Foreground="#F87171" Width="20" Height="20"/>
+                            <TextBlock x:Name="TbDelete" Text="Sil" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Border Width="1" Height="34" Background="#2E3C51" Margin="6,0"/>
+
+                    <Button Click="OpenExtensionSetup_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M12,3 A9,9 0 1,0 12,21 A9,9 0 1,0 12,3" Foreground="#2DD4BF" Width="20" Height="20"/>
+                            <TextBlock Text="Tarayıcı Eklentisi" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="ToolsDropdownBtn" Click="ToolsDropdownBtn_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M4,6 H20 M4,12 H20 M4,18 H14" Foreground="#A78BFA" Width="20" Height="20"/>
+                            <TextBlock x:Name="TbTools" Text="Araçlar ▾" FontSize="11"/>
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="ToolsMenu">
+                                <MenuItem Header="Toplu İndirme (Desen / Liste)..." Click="BatchDownload_Click"/>
+                                <MenuItem Header="Site Yakalayıcı..." Click="SiteGrabber_Click"/>
+                                <MenuItem Header="Zamanlayıcı ve Kuyruklar..." Click="Scheduler_Click"/>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+
+                    <Button Click="Settings_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
+                        <StackPanel HorizontalAlignment="Center" Spacing="3">
+                            <PathIcon Data="M12,8 A4,4 0 1,0 12,16 A4,4 0 1,0 12,8" Foreground="#94A3B8" Width="20" Height="20"/>
+                            <TextBlock x:Name="TbSettings" Text="Ayarlar" FontSize="11"/>
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBox x:Name="SearchBox" Width="190" PlaceholderText="Ara (dosya adı / URL)..." TextChanged="SearchBox_TextChanged"/>
+                    <Button Content="Tema" Click="ToggleTheme_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Body -->
+        <Grid Grid.Row="2" ColumnDefinitions="220,*">
+            <!-- Left Sidebar -->
+            <Border Grid.Column="0" BorderBrush="#2E3C51" BorderThickness="0,0,1,0">
+                <Grid RowDefinitions="*,Auto">
+                    <TreeView x:Name="CategoryTree" Grid.Row="0" SelectionChanged="CategoryTree_SelectionChanged" Padding="6">
+                        <TreeViewItem Header="Tüm İndirmeler" Tag="ALL" IsSelected="True"/>
+                        <TreeViewItem Header="Tamamlanmayanlar" Tag="UNFINISHED"/>
+                        <TreeViewItem Header="Tamamlananlar" Tag="FINISHED"/>
+                        <TreeViewItem Header="Kategoriler" Tag="ALL" IsExpanded="True">
+                            <TreeViewItem Header="Sıkıştırılmış (ZIP/RAR)" Tag="CAT_Compressed"/>
+                            <TreeViewItem Header="Belgeler (PDF/DOC)" Tag="CAT_Documents"/>
+                            <TreeViewItem Header="Müzik (MP3/FLAC)" Tag="CAT_Music"/>
+                            <TreeViewItem Header="Programlar" Tag="CAT_Programs"/>
+                            <TreeViewItem Header="Video (MP4/HLS)" Tag="CAT_Video"/>
+                            <TreeViewItem Header="Diğerleri" Tag="CAT_Other"/>
+                        </TreeViewItem>
+                        <TreeViewItem x:Name="QueuesNode" Header="Kuyruklar" Tag="ALL" IsExpanded="True"/>
+                    </TreeView>
+
+                    <Border Grid.Row="1" Margin="8" Padding="10" BorderBrush="#334155" BorderThickness="1" CornerRadius="8">
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Anlık Hız" FontSize="11.5" Opacity="0.75"/>
+                                <TextBlock x:Name="SidebarSpeedText" Grid.Column="1" Text="0 KB/s" FontSize="12" FontWeight="Bold" Foreground="#38BDF8"/>
+                            </Grid>
+                            <controls:SpeedSparkline x:Name="BandwidthSparkline" Height="46"/>
+                            <TextBlock x:Name="GlobalCapBadge" Text="Hız Sınırı: Sınırsız" FontSize="10.5" Opacity="0.65"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Center Downloads List -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,*">
+                <Border Grid.Row="0" BorderBrush="#2E3C51" BorderThickness="0,0,0,1" Padding="12,8">
+                    <Grid ColumnDefinitions="240,85,130,150,85,90,70,*">
+                        <TextBlock Grid.Column="0" Text="Dosya Adı" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="1" Text="Boyut" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="2" Text="Durum" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="3" Text="İlerleme" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="4" Text="Kalan" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="5" Text="Hız" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="6" Text="Bağlantı" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="7" Text="Tarih" FontWeight="SemiBold" Opacity="0.75"/>
+                    </Grid>
+                </Border>
+
+                <ListBox x:Name="DownloadsList" Grid.Row="1" SelectionMode="Multiple" DoubleTapped="DownloadsList_DoubleTapped">
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="İlerleme Penceresini Göster" Click="ShowProgressWindow_Click"/>
+                            <MenuItem Header="Dosyayı Aç" Click="OpenFile_Click"/>
+                            <MenuItem Header="Klasörü Aç" Click="OpenFolder_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Başlat / Devam Et" Click="ResumeSelected_Click"/>
+                            <MenuItem Header="Duraklat" Click="PauseSelected_Click"/>
+                            <MenuItem Header="Yeniden İndir" Click="RedownloadSelected_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Kuyruğa Taşı" x:Name="MoveToQueueMenu"/>
+                            <MenuItem Header="URL'yi Kopyala" Click="CopyUrl_Click"/>
+                            <MenuItem Header="Özellikler / Adres Yenile..." Click="PropertiesSelected_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Listeden Kaldır" Click="DeleteFromList_Click"/>
+                            <MenuItem Header="Diskten ve Listeden Sil" Click="DeleteFromDisk_Click"/>
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="240,85,130,150,85,90,70,*" Margin="2,3">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CategoryBadge}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="185"/>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="1" Text="{Binding SizeText}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                                <Grid Grid.Column="3" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <ProgressBar Value="{Binding ProgressPercent}" Minimum="0" Maximum="100" Height="16"/>
+                                    <TextBlock Text="{Binding ProgressText}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <TextBlock Grid.Column="4" Text="{Binding EtaText}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="5" Text="{Binding SpeedText}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="6" Text="{Binding ConnectionsText}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="7" Text="{Binding AddedDateText}" VerticalAlignment="Center" Opacity="0.75"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Grid>
+
+        <!-- Bottom Status Bar -->
+        <Border Grid.Row="3" BorderBrush="#2E3C51" BorderThickness="0,1,0,0" Padding="12,6">
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="16">
+                    <TextBlock x:Name="StatusCountText" Text="Toplam: 0 dosya • 0 aktif" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusTotalSpeedText" Text="Toplam Hız: 0 KB/s" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <Button x:Name="ClipboardStatusBtn" Content="Pano İzleme: Açık" Padding="10,3" Click="ToggleClipboardStatus_Click"/>
+                    <Button x:Name="BridgeStatusBadge" Content="Tarayıcı Bağlantısı: Hazır" Foreground="#10B981" Padding="10,3"
+                            Click="OpenExtensionSetup_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -9,10 +9,9 @@ namespace TurboDM.Core.Services;
 
 public sealed partial class VideoSiteService
 {
-    public static readonly string[] YtDlpDownloadUrls =
-    [
-        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
-    ];
+    public static readonly string[] YtDlpDownloadUrls = OperatingSystem.IsWindows()
+        ? ["https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"]
+        : ["https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux"];
 
     public static readonly string[] FfmpegDownloadUrls =
     [
@@ -62,7 +61,10 @@ public sealed partial class VideoSiteService
 
     public static string? FindPythonExecutable()
     {
-        foreach (var candidate in new[] { "py.exe", "python.exe" })
+        var candidates = OperatingSystem.IsWindows()
+            ? new[] { "py.exe", "python.exe" }
+            : new[] { "python3", "python" };
+        foreach (var candidate in candidates)
         {
             var found = ResolveExecutable(null, candidate, candidate, verifyPeHeader: false);
             if (found is not null) return found;
@@ -75,23 +77,29 @@ public sealed partial class VideoSiteService
         bool IsValid(string path)
         {
             if (!File.Exists(path)) return false;
-            if (!verifyPeHeader || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                return true;
-            return IsValidWindowsExe(path);
+            if (!verifyPeHeader) return true;
+            if (OperatingSystem.IsWindows() && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                return IsValidWindowsExe(path);
+            if (!OperatingSystem.IsWindows())
+                return IsValidLinuxBinaryOrScript(path);
+            return true;
         }
+
+        string primaryName = OperatingSystem.IsWindows() ? exeName : unixName;
+        string secondaryName = OperatingSystem.IsWindows() ? unixName : exeName;
 
         if (!string.IsNullOrWhiteSpace(customPath) && IsValid(customPath))
             return customPath;
 
-        var toolPath = Path.Combine(ToolsDirectory, exeName);
+        var toolPath = Path.Combine(ToolsDirectory, primaryName);
         if (IsValid(toolPath))
             return toolPath;
 
-        var bundledToolsPath = Path.Combine(AppContext.BaseDirectory, "Tools", exeName);
+        var bundledToolsPath = Path.Combine(AppContext.BaseDirectory, "Tools", primaryName);
         if (IsValid(bundledToolsPath))
             return bundledToolsPath;
 
-        var localPath = Path.Combine(AppContext.BaseDirectory, exeName);
+        var localPath = Path.Combine(AppContext.BaseDirectory, primaryName);
         if (IsValid(localPath))
             return localPath;
 
@@ -102,9 +110,9 @@ public sealed partial class VideoSiteService
             {
                 try
                 {
-                    var p1 = Path.Combine(dir.Trim(), exeName);
+                    var p1 = Path.Combine(dir.Trim(), primaryName);
                     if (IsValid(p1)) return p1;
-                    var p2 = Path.Combine(dir.Trim(), unixName);
+                    var p2 = Path.Combine(dir.Trim(), secondaryName);
                     if (IsValid(p2)) return p2;
                 }
                 catch { }
@@ -112,6 +120,22 @@ public sealed partial class VideoSiteService
         }
 
         return null;
+    }
+
+    public static bool IsValidLinuxBinaryOrScript(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists || info.Length < 64) return false;
+            Span<byte> hdr = stackalloc byte[4];
+            using var fs = File.OpenRead(path);
+            int n = fs.Read(hdr);
+            // ELF (\x7fELF) or shebang script (#!)
+            return (n >= 4 && hdr[0] == 0x7F && hdr[1] == (byte)'E' && hdr[2] == (byte)'L' && hdr[3] == (byte)'F') ||
+                   (n >= 2 && hdr[0] == (byte)'#' && hdr[1] == (byte)'!');
+        }
+        catch { return false; }
     }
 
     public static bool IsValidWindowsExe(string path)
@@ -133,11 +157,16 @@ public sealed partial class VideoSiteService
         CancellationToken ct = default)
     {
         Directory.CreateDirectory(ToolsDirectory);
-        var targetPath = Path.Combine(ToolsDirectory, "yt-dlp.exe");
+        var fileName = OperatingSystem.IsWindows() ? "yt-dlp.exe" : "yt-dlp";
+        var targetPath = Path.Combine(ToolsDirectory, fileName);
         var tempPath = targetPath + ".tmp";
 
+        bool IsValidBinary(string p) => OperatingSystem.IsWindows()
+            ? IsValidWindowsExe(p)
+            : IsValidLinuxBinaryOrScript(p);
+
         // Remove any previously corrupted/HTML file
-        if (File.Exists(targetPath) && !IsValidWindowsExe(targetPath))
+        if (File.Exists(targetPath) && !IsValidBinary(targetPath))
             try { File.Delete(targetPath); } catch { }
 
         Exception? lastEx = null;
@@ -171,10 +200,17 @@ public sealed partial class VideoSiteService
                         }
                     }
 
-                    if (!IsValidWindowsExe(tempPath))
-                        throw new InvalidDataException("İndirilen yt-dlp.exe geçerli bir Windows çalıştırılabilir dosyası değil.");
+                    if (!IsValidBinary(tempPath))
+                        throw new InvalidDataException("İndirilen yt-dlp dosyası geçerli bir çalıştırılabilir dosya değil.");
 
                     File.Move(tempPath, targetPath, overwrite: true);
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        File.SetUnixFileMode(targetPath,
+                            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                            UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                            UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                    }
                     return targetPath;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -242,6 +278,9 @@ public sealed partial class VideoSiteService
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Linux/Debian üzerinde FFmpeg kurmak için terminalden 'sudo apt install ffmpeg' komutunu çalıştırın.");
+
         Directory.CreateDirectory(ToolsDirectory);
         var zipPath = Path.Combine(ToolsDirectory, "ffmpeg_download.zip.tmp");
         var targetFfmpeg = Path.Combine(ToolsDirectory, "ffmpeg.exe");

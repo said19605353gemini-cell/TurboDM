@@ -1,0 +1,109 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:TurboDM.Linux.Controls"
+        x:Class="TurboDM.Linux.Views.DownloadProgressWindow"
+        Width="660" Height="490" MinWidth="540" MinHeight="410"
+        WindowStartupLocation="CenterScreen"
+        Title="İndirme İlerlemesi - TurboDM">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="14">
+        <Border Grid.Row="0" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="HeaderFileNameText" Text="dosya.zip" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="HeaderUrlText" Text="https://..." FontSize="11.5" Opacity="0.7" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="#1E293B" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderPercentText" Text="0%" FontSize="16" FontWeight="Bold" Foreground="#38BDF8"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <TabControl Grid.Row="1">
+            <TabItem Header="İndirme Durumu">
+                <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="8">
+                    <Grid Grid.Row="0" ColumnDefinitions="130,*,120,*" RowDefinitions="24,24,24" Margin="0,0,0,10">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Durum:" Opacity="0.7"/>
+                        <TextBlock x:Name="StatusValueText" Grid.Row="0" Grid.Column="1" Text="Bağlanıyor..." FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Devam Etme:" Opacity="0.7"/>
+                        <TextBlock x:Name="ResumableValueText" Grid.Row="0" Grid.Column="3" Text="--" FontWeight="SemiBold"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Dosya Boyutu:" Opacity="0.7"/>
+                        <TextBlock x:Name="TotalSizeValueText" Grid.Row="1" Grid.Column="1" Text="--" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="İndirilen:" Opacity="0.7"/>
+                        <TextBlock x:Name="DownloadedValueText" Grid.Row="1" Grid.Column="3" Text="0 B" FontWeight="SemiBold"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Aktarım Hızı:" Opacity="0.7"/>
+                        <TextBlock x:Name="SpeedValueText" Grid.Row="2" Grid.Column="1" Text="0 KB/s" FontWeight="Bold" Foreground="#38BDF8"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Kalan Süre:" Opacity="0.7"/>
+                        <TextBlock x:Name="EtaValueText" Grid.Row="2" Grid.Column="3" Text="--" FontWeight="SemiBold"/>
+                    </Grid>
+
+                    <StackPanel Grid.Row="1" Spacing="4" Margin="0,0,0,10">
+                        <TextBlock Text="Parçalı İndirme Haritası:" FontSize="11.5" Opacity="0.7"/>
+                        <controls:SegmentedProgressBar x:Name="SegmentMapBar" Height="22"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="45,105,115,75,100,*" Margin="8,4">
+                        <TextBlock Grid.Column="0" Text="No" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="1" Text="İndirilen" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="2" Text="Boyut" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="3" Text="%" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="4" Text="Hız" FontWeight="SemiBold" Opacity="0.75"/>
+                        <TextBlock Grid.Column="5" Text="Durum" FontWeight="SemiBold" Opacity="0.75"/>
+                    </Grid>
+
+                    <ListBox x:Name="SegmentsList" Grid.Row="3">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="45,105,115,75,100,*">
+                                    <TextBlock Grid.Column="0" Text="{Binding No}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding DownloadedText}"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding TotalText}"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding ProgressText}"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding SpeedText}"/>
+                                    <TextBlock Grid.Column="5" Text="{Binding StatusText}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Hız Sınırlayıcı">
+                <StackPanel Margin="16" Spacing="12">
+                    <CheckBox x:Name="EnableSpeedLimitCheck" Content="Bu indirme için hız sınırı uygula"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="Maksimum hız (KB/sn):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="SpeedLimitBox" Width="100" Text="1024"/>
+                        <Button Content="Uygula" Background="#0EA5E9" Foreground="White" Click="ApplySpeedLimit_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Tamamlanma Seçenekleri">
+                <StackPanel Margin="16" Spacing="10">
+                    <CheckBox x:Name="AutoCloseCheck" Content="İndirme bitince pencereyi otomatik kapat"/>
+                    <TextBlock Text="Tamamlanınca yapılacak işlem:" Opacity="0.75"/>
+                    <ComboBox x:Name="CompletionActionCombo" Width="280" SelectionChanged="CompletionActionCombo_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Label}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
+                <Button x:Name="OpenFolderBtn" Content="Klasörü Aç" IsVisible="False" Click="OpenFolderBtn_Click"/>
+                <Button x:Name="OpenFileBtn" Content="Dosyayı Aç" IsVisible="False" Background="#0EA5E9" Foreground="White" Click="OpenFileBtn_Click"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button x:Name="PauseResumeBtn" Content="Duraklat" Click="PauseResumeBtn_Click"/>
+                <Button Content="Arka Plana Gizle" Click="HideBtn_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

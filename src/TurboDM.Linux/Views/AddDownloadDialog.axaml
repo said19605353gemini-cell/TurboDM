@@ -1,0 +1,89 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TurboDM.Linux.Views.AddDownloadDialog"
+        Width="560" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="Yeni İndirme - TurboDM">
+    <StackPanel Margin="20" Spacing="10">
+        <TextBlock Text="İndirme Bağlantısı (Link)" FontWeight="SemiBold" Opacity="0.8"/>
+        <Grid ColumnDefinitions="*,8,Auto">
+            <TextBox x:Name="UrlTextBox" Grid.Column="0" PlaceholderText="https://..."/>
+            <Button x:Name="ProbeButton" Grid.Column="2" Content="Kontrol Et" Click="ProbeButton_Click"/>
+        </Grid>
+        <TextBlock x:Name="ProbeStatusText" Text="Dosya veya video linkini yapıştırın." Foreground="#38BDF8" FontSize="12"/>
+
+        <Border x:Name="ToolsBanner" IsVisible="False" Background="#1E293B" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="8" Padding="10">
+            <Grid ColumnDefinitions="*,10,Auto">
+                <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="Video indirme eklentisi kurulu değil" FontWeight="SemiBold" Foreground="#FBBF24"/>
+                    <TextBlock x:Name="InstallToolsProgressText" Text="YouTube ve video siteleri için tek tıkla kurabilirsiniz."
+                               TextWrapping="Wrap" FontSize="12" Opacity="0.85"/>
+                </StackPanel>
+                <Button x:Name="InstallYtDlpBtn" Grid.Column="2" Content="Kur" Background="#0EA5E9" Foreground="White"
+                        Click="InstallYtDlpBtn_Click"/>
+            </Grid>
+        </Border>
+
+        <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14">
+            <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Dosya Adı:" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0.8"/>
+                <TextBox x:Name="FileNameTextBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,10"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Kaydedilecek Yer:" VerticalAlignment="Center" Margin="0,0,0,10" Opacity="0.8"/>
+                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,8,Auto" Margin="0,0,0,10">
+                    <TextBox x:Name="SaveDirTextBox" Grid.Column="0"/>
+                    <Button Grid.Column="2" Content="Seç..." Click="BrowseButton_Click"/>
+                </Grid>
+
+                <TextBlock x:Name="QualityLabel" Grid.Row="2" Grid.Column="0" Text="Kalite / Format:" VerticalAlignment="Center"
+                           IsVisible="False" Margin="0,0,0,10" Opacity="0.8"/>
+                <ComboBox x:Name="QualityCombo" Grid.Row="2" Grid.Column="1" IsVisible="False" HorizontalAlignment="Stretch"
+                          Margin="0,0,0,10" SelectionChanged="QualityCombo_SelectionChanged">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding DisplayName}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Dosya Boyutu:" VerticalAlignment="Center" Opacity="0.8"/>
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                    <TextBlock x:Name="FileSizeText" Text="Bilinmiyor" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="ResumableText" Text="" Opacity="0.65" FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Expander Header="Gelişmiş Seçenekler">
+            <StackPanel Spacing="10" Margin="4,8,4,4">
+                <Grid ColumnDefinitions="*,14,*">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock x:Name="ConnectionsLabel" Text="İndirme Hızı Bağlantısı: 8" Opacity="0.8"/>
+                        <Slider x:Name="ConnectionsSlider" Minimum="1" Maximum="32" Value="8" IsSnapToTickEnabled="True" TickFrequency="1"
+                                ValueChanged="ConnectionsSlider_ValueChanged"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                        <TextBlock Text="Kuyruk" Opacity="0.8"/>
+                        <ComboBox x:Name="QueueCombo" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="Not (İsteğe bağlı)" Opacity="0.8"/>
+                <TextBox x:Name="DescriptionTextBox"/>
+            </StackPanel>
+        </Expander>
+
+        <Grid ColumnDefinitions="Auto,*,Auto,8,Auto" Margin="0,6,0,0">
+            <Button x:Name="LaterButton" Grid.Column="0" Content="Daha Sonra İndir" Click="LaterButton_Click"/>
+            <Button Grid.Column="2" Content="İptal" Click="CancelButton_Click"/>
+            <Button x:Name="StartButton" Grid.Column="4" Content="İndir" Width="115" Background="#0EA5E9" Foreground="White" FontWeight="SemiBold"
+                    Click="StartButton_Click"/>
+        </Grid>
+    </StackPanel>
+</Window>

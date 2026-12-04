@@ -44,22 +44,48 @@ TurboDM/
 ---
 
 ### Hazır Sürüm (Son Kullanıcı İçin — v1.1.0)
+
+#### Windows (`TurboDM-Windows.zip`)
 1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `TurboDM-Windows.zip` dosyasını indirip bir klasöre çıkarın.
 2. `TurboDM.exe` dosyasını çalıştırın.
 3. Uygulama içinde **Tarayıcı Eklentisi** butonuna tıklayarak Chrome/Edge kurulum sihirbazını izleyin (`TarayiciEklentisi` klasörünü seçin veya sürükleyip bırakın).
 
+#### Debian / Ubuntu Linux (`turbodm_1.1.0_amd64.deb`)
+1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `turbodm_1.1.0_amd64.deb` dosyasını indirin.
+2. Terminalden kurun:
+   ```bash
+   sudo apt install ./turbodm_1.1.0_amd64.deb
+   ```
+3. Uygulama menüsünden **TurboDM**'yi açın veya terminalden `turbodm` yazın.
+   - Eklenti dosyaları `/usr/share/turbodm/TarayiciEklentisi` yoluna kurulur (**Tarayıcı Eklentisi** sihirbazı otomatik açar).
+
 ---
 
 ## Geliştiriciler İçin Derleme ve Test
-
-### Gereksinimler
-- Windows 10 / 11
-- [.NET 10 SDK](https://dotnet.microsoft.com/) (veya uyumlu .NET Desktop SDK)
-
-### Derleme ve Test
 ```powershell
 dotnet build TurboDM.slnx -c Release
 dotnet run --project tests/TurboDM.Tests/TurboDM.Tests.csproj -c Release
+
+# Debian .deb paketi üretmek için:
+dotnet publish src/TurboDM.Linux/TurboDM.Linux.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=false -o dist-linux-x64
+python packaging/debian/build_deb.py
+```
+
+### Gereksinimler
+- Windows 10 / 11 veya Debian / Ubuntu (`amd64`)
+- Geliştirici derlemesi için [.NET 10 SDK](https://dotnet.microsoft.com/) (hazır `TurboDM-Windows.zip` ve `.deb` kurulumlarında ek .NET kurulumu gerekmez / self-contained)
+
+```text
+TurboDM/
+├── TurboDM.slnx
+├── src/
+│   ├── TurboDM.Core/        # Ortak indirme motorları, HLS, yt-dlp, kuyruklar, HTTP köprüsü
+│   ├── TurboDM.App/         # Windows WPF masaüstü arayüzü
+│   └── TurboDM.Linux/       # Debian / Linux Avalonia masaüstü arayüzü
+├── BrowserExtension/        # Chrome / Edge / Brave Manifest V3 eklentisi
+├── packaging/debian/        # .deb paket oluşturucu ve doğrulayıcı
+└── tests/
+    └── TurboDM.Tests/       # Yerel HTTP sunucusuyla uçtan uca entegrasyon testleri
 ```
 
 Çalıştırılabilir masaüstü uygulaması:

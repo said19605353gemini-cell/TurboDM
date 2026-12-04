@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TurboDM.Linux.Views.FilePropertiesWindow"
+        Width="590" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="Dosya Özellikleri - TurboDM">
+    <StackPanel Margin="16" Spacing="12">
+        <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12">
+            <Grid ColumnDefinitions="120,*" RowDefinitions="24,24,24,24,24">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Dosya Adı:" Opacity="0.7"/>
+                <TextBlock x:Name="FileNameText" Grid.Row="0" Grid.Column="1" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Durum:" Opacity="0.7"/>
+                <TextBlock x:Name="StatusText" Grid.Row="1" Grid.Column="1"/>
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Boyut:" Opacity="0.7"/>
+                <TextBlock x:Name="SizeText" Grid.Row="2" Grid.Column="1"/>
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Kayıt Yolu:" Opacity="0.7"/>
+                <TextBlock x:Name="PathText" Grid.Row="3" Grid.Column="1" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Referer:" Opacity="0.7"/>
+                <TextBlock x:Name="RefererText" Grid.Row="4" Grid.Column="1" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Border>
+
+        <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12">
+            <StackPanel Spacing="6">
+                <TextBlock Text="İndirme Adresi (Süresi dolan linkler için yenileyebilirsiniz):" Opacity="0.75"/>
+                <Grid ColumnDefinitions="*,8,Auto">
+                    <TextBox x:Name="UrlBox" Grid.Column="0"/>
+                    <Button Grid.Column="2" Content="Adresi Yenile" Background="#0EA5E9" Foreground="White" Click="RefreshUrl_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Bütünlük Doğrulama (MD5 / SHA-256)" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Button x:Name="CalcHashBtn" Grid.Column="1" Content="Hash Hesapla" Click="CalcHash_Click"/>
+                </Grid>
+                <TextBlock Text="MD5:" FontSize="11.5" Opacity="0.7"/>
+                <TextBox x:Name="Md5Box" IsReadOnly="True"/>
+                <TextBlock Text="SHA-256:" FontSize="11.5" Opacity="0.7"/>
+                <TextBox x:Name="Sha256Box" IsReadOnly="True"/>
+                <TextBlock Text="Karşılaştırılacak Hash (İsteğe bağlı):" FontSize="11.5" Opacity="0.7"/>
+                <Grid ColumnDefinitions="*,8,Auto">
+                    <TextBox x:Name="ExpectedHashBox" Grid.Column="0" TextChanged="ExpectedHashBox_TextChanged"/>
+                    <TextBlock x:Name="HashMatchLabel" Grid.Column="2" VerticalAlignment="Center" FontWeight="Bold"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Button Content="Kapat" HorizontalAlignment="Right" Width="100" Click="Close_Click"/>
+    </StackPanel>
+</Window>

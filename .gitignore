@@ -12,7 +12,9 @@ out/
 *.log
 TestResults/
 TurboDM-Hazir/
+dist-linux-x64/
 *.zip
+*.deb
 
 ## OS
 Thumbs.db

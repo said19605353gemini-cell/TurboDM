@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/TurboDM.Core/TurboDM.Core.csproj" />
     <Project Path="src/TurboDM.App/TurboDM.App.csproj" />
+    <Project Path="src/TurboDM.Linux/TurboDM.Linux.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TurboDM.Tests/TurboDM.Tests.csproj" />

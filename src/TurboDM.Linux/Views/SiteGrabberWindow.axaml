@@ -1,0 +1,71 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TurboDM.Linux.Views.SiteGrabberWindow"
+        Width="860" Height="580"
+        WindowStartupLocation="CenterOwner"
+        Title="Site Yakalayıcı - TurboDM">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16">
+        <Grid Grid.Row="0" ColumnDefinitions="*,8,Auto" Margin="0,0,0,10">
+            <TextBox x:Name="UrlBox" Grid.Column="0" PlaceholderText="https://..."/>
+            <Button x:Name="ScanBtn" Grid.Column="2" Content="Sayfayı Tara" Background="#0EA5E9" Foreground="White" Click="ScanBtn_Click"/>
+        </Grid>
+
+        <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Filtre:" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8"/>
+            <ComboBox x:Name="FilterCombo" Width="165" Margin="0,0,10,0" SelectionChanged="FilterCombo_SelectionChanged">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Label}"/>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBox x:Name="CustomExtBox" Width="130" Margin="0,0,10,0" PlaceholderText=".pdf,.zip" IsVisible="False"/>
+            <TextBlock Text="Derinlik:" VerticalAlignment="Center" Margin="0,0,6,0" Opacity="0.8"/>
+            <ComboBox x:Name="DepthCombo" Width="115" Margin="0,0,12,0">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Label}"/>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <CheckBox x:Name="SameDomainCheck" Content="Sadece aynı alan adı" IsChecked="True" Margin="0,0,12,0"/>
+            <CheckBox x:Name="ProbeSizesCheck" Content="Boyutları sorgula" IsChecked="False"/>
+        </WrapPanel>
+
+        <Grid Grid.Row="2" ColumnDefinitions="45,210,70,90,65,*" Margin="8,4">
+            <TextBlock Grid.Column="0" Text="Seç" FontWeight="SemiBold" Opacity="0.75"/>
+            <TextBlock Grid.Column="1" Text="Dosya Adı" FontWeight="SemiBold" Opacity="0.75"/>
+            <TextBlock Grid.Column="2" Text="Tür" FontWeight="SemiBold" Opacity="0.75"/>
+            <TextBlock Grid.Column="3" Text="Boyut" FontWeight="SemiBold" Opacity="0.75"/>
+            <TextBlock Grid.Column="4" Text="Etiket" FontWeight="SemiBold" Opacity="0.75"/>
+            <TextBlock Grid.Column="5" Text="URL" FontWeight="SemiBold" Opacity="0.75"/>
+        </Grid>
+
+        <ListBox x:Name="LinksList" Grid.Row="3" Margin="0,0,0,10">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid ColumnDefinitions="45,210,70,90,65,*">
+                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Extension}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="3" Text="{Binding SizeText}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="4" Text="{Binding SourceTag}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="5" Text="{Binding Url}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Grid Grid.Row="4">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">
+                <Button Content="Tümünü Seç" Click="SelectAll_Click"/>
+                <Button Content="Seçimi Kaldır" Click="SelectNone_Click"/>
+                <TextBlock x:Name="StatusText" Text="Bir web sayfası adresi girin." VerticalAlignment="Center" Opacity="0.75" Margin="6,0,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="Seçilenleri İndir" Background="#0EA5E9" Foreground="White" Click="DownloadSelected_Click"/>
+                <Button Content="Kapat" Click="Close_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

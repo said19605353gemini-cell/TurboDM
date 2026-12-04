@@ -1,0 +1,137 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TurboDM.Linux.Views.SettingsWindow"
+        Width="680" Height="520"
+        WindowStartupLocation="CenterOwner"
+        Title="Ayarlar - TurboDM">
+    <Grid RowDefinitions="*,Auto" Margin="16">
+        <TabControl Grid.Row="0">
+            <TabItem Header="Genel">
+                <ScrollViewer>
+                    <StackPanel Margin="12" Spacing="10">
+                        <Grid ColumnDefinitions="160,220" RowDefinitions="36,36">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Dil / Language:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LangCombo" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Label}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Görünüm Teması:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="ThemeCombo" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Label}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+
+                        <CheckBox x:Name="ClipboardMonitorCheck" Content="Pano İzleyici (Kopyalanan indirme linklerini otomatik yakala)"/>
+                        <TextBlock Text="İzlenecek dosya uzantıları (virgülle ayırın):" Opacity="0.75"/>
+                        <TextBox x:Name="ExtensionsBox" Height="56" AcceptsReturn="False"/>
+
+                        <CheckBox x:Name="MinimizeToTrayCheck" Content="Pencere kapatıldığında sistem tepsisine küçült"/>
+                        <CheckBox x:Name="StartWithSystemCheck" Content="Oturum açılışında TurboDM'yi otomatik başlat"/>
+                        <CheckBox x:Name="ShowProgressDialogCheck" Content="İndirme başladığında ilerleme penceresini aç"/>
+                        <CheckBox x:Name="AutoCloseProgressCheck" Content="İndirme bitince ilerleme penceresini otomatik kapat"/>
+                        <CheckBox x:Name="PlaySoundCheck" Content="İndirme tamamlandığında bildirim sesi çal"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Bağlantı &amp; Hız">
+                <StackPanel Margin="12" Spacing="10">
+                    <Grid ColumnDefinitions="240,150" RowDefinitions="36,36,36,36">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Varsayılan Bağlantı Sayısı (1-32):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="MaxConnBox" Grid.Row="0" Grid.Column="1"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Genel Hız Sınırı (KB/sn, 0=Sınırsız):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="GlobalSpeedBox" Grid.Row="1" Grid.Column="1"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Bağlantı Zaman Aşımı (sn):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TimeoutBox" Grid.Row="2" Grid.Column="1"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Yeniden Deneme Sayısı:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="RetriesBox" Grid.Row="3" Grid.Column="1"/>
+                    </Grid>
+                    <TextBlock Text="User-Agent:" Opacity="0.75"/>
+                    <TextBox x:Name="UserAgentBox"/>
+                    <TextBlock Text="Proxy:" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="ProxyModeCombo" Width="230">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Label}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Grid ColumnDefinitions="*,8,90,8,120,8,120">
+                        <TextBox x:Name="ProxyHostBox" Grid.Column="0" PlaceholderText="Proxy Host"/>
+                        <TextBox x:Name="ProxyPortBox" Grid.Column="2" PlaceholderText="Port"/>
+                        <TextBox x:Name="ProxyUserBox" Grid.Column="4" PlaceholderText="Kullanıcı"/>
+                        <TextBox x:Name="ProxyPassBox" Grid.Column="6" PlaceholderText="Parola"/>
+                    </Grid>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Kaydetme">
+                <StackPanel Margin="12" Spacing="10">
+                    <TextBlock Text="Varsayılan İndirme Klasörü:" Opacity="0.75"/>
+                    <Grid ColumnDefinitions="*,8,Auto">
+                        <TextBox x:Name="DefaultDirBox" Grid.Column="0"/>
+                        <Button Grid.Column="2" Content="Seç..." Click="BrowseDefaultDir_Click"/>
+                    </Grid>
+                    <TextBlock Text="Geçici Parça (.part) Klasörü:" Opacity="0.75"/>
+                    <Grid ColumnDefinitions="*,8,Auto">
+                        <TextBox x:Name="TempDirBox" Grid.Column="0"/>
+                        <Button Grid.Column="2" Content="Seç..." Click="BrowseTempDir_Click"/>
+                    </Grid>
+                    <CheckBox x:Name="UseCatSubfoldersCheck" Content="Dosyaları kategori alt klasörlerine otomatik ayır"/>
+                    <TextBlock Text="Aynı isimde dosya varsa:" Opacity="0.75"/>
+                    <ComboBox x:Name="DuplicateRuleCombo" Width="280">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Label}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Tarayıcı &amp; Video">
+                <StackPanel Margin="12" Spacing="10">
+                    <CheckBox x:Name="BridgeEnabledCheck" Content="Chrome / Edge / Brave tarayıcı eklentisi bağlantısını açık tut"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="Bağlantı Portu:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="BridgePortBox" Width="90"/>
+                        <TextBlock x:Name="BridgeStatusText" Text="Hazır" VerticalAlignment="Center" Foreground="#10B981"/>
+                    </StackPanel>
+
+                    <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Video İndirme Motoru (yt-dlp)" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="YtDlpStatusText" Text="Kontrol ediliyor..." FontSize="12" Opacity="0.75"/>
+                            </StackPanel>
+                            <Button x:Name="DownloadYtDlpSettingsBtn" Grid.Column="1" Content="Kur / Güncelle"
+                                    Background="#0EA5E9" Foreground="White" Click="DownloadYtDlpSettingsBtn_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="FFmpeg Durumu (1080p/4K birleştirme &amp; MP3)" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="FfmpegStatusText" Text="Kontrol ediliyor..." FontSize="12" Opacity="0.75"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="Tarayıcı Eklentisi Kurulumunu Aç" Click="OpenExtSetup_Click"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+            <Button Content="Kaydet" Background="#0EA5E9" Foreground="White" Click="Save_Click"/>
+            <Button Content="İptal" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

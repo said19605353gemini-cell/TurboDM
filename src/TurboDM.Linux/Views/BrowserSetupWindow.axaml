@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TurboDM.Linux.Views.BrowserSetupWindow"
+        Width="550" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="Tarayıcı Eklentisi Kurulumu - TurboDM">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock Text="Chrome / Chromium / Edge'e TurboDM Eklentisini Ekleme" FontSize="16" FontWeight="Bold"/>
+        <TextBlock Text="Eklenti kurulduğunda dosya indirmeleri otomatik yakalanır ve YouTube / video oynatıcılarının sağ üst köşesinde 'İndir' butonu çıkar."
+                   TextWrapping="Wrap" Opacity="0.8"/>
+
+        <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14">
+            <StackPanel Spacing="8">
+                <TextBlock Text="1. Adım: Tarayıcının Uzantılar sayfasını açın" FontWeight="SemiBold"/>
+                <TextBlock Text="Adres çubuğuna chrome://extensions (veya edge://extensions) yazın ve sağ üstten 'Geliştirici modu' (Developer mode) anahtarını açın."
+                           TextWrapping="Wrap" Opacity="0.8"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="chrome://extensions Kopyala &amp; Aç" Background="#0EA5E9" Foreground="White" Click="OpenChrome_Click"/>
+                    <Button Content="edge://extensions Kopyala" Click="CopyEdge_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14">
+            <StackPanel Spacing="8">
+                <TextBlock Text="2. Adım: Eklenti klasörünü seçin veya sürükleyip bırakın" FontWeight="SemiBold"/>
+                <TextBlock Text="'Paketlenmemiş öğe yükle' (Load unpacked) butonuna basıp açılan klasörü seçin."
+                           TextWrapping="Wrap" Opacity="0.8"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Eklenti Klasörünü Aç" Background="#0EA5E9" Foreground="White" Click="OpenFolder_Click"/>
+                    <Button Content="Klasör Yolunu Kopyala" Click="CopyExtPath_Click"/>
+                </StackPanel>
+                <TextBlock x:Name="FolderPathText" FontSize="11.5" Opacity="0.65" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </Border>
+
+        <Button Content="Tamam" Width="100" HorizontalAlignment="Right" Click="Close_Click"/>
+    </StackPanel>
+</Window>
