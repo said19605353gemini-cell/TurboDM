@@ -1,0 +1,205 @@
+<Window x:Class="TurboDM.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Seçenekler / Ayarlar - TurboDM"
+        Width="700" Height="540"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource TextPrimary}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TabControl Grid.Row="0" Background="{DynamicResource BgPrimary}" BorderBrush="{DynamicResource BorderBrushSubtle}">
+            <!-- Tab 1: General -->
+            <TabItem Header="Genel">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="14">
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170"/>
+                                <ColumnDefinition Width="220"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36"/>
+                                <RowDefinition Height="36"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Dil / Language:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LangCombo" Grid.Row="0" Grid.Column="1" Height="28"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Görünüm Teması:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="ThemeCombo" Grid.Row="1" Grid.Column="1" Height="28"/>
+                        </Grid>
+
+                        <CheckBox x:Name="ClipboardMonitorCheck" Content="Pano İzleyici (Kopyalanan indirme linklerini otomatik yakala)"
+                                  Style="{StaticResource ModernCheckBox}" Margin="0,6,0,8"/>
+                        <TextBlock Text="Panoda izlenecek dosya uzantıları (virgülle ayırın):" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="ExtensionsBox" Height="58" TextWrapping="Wrap" Style="{StaticResource ModernTextBox}" Margin="0,0,0,12"/>
+
+                        <CheckBox x:Name="ShowDropBasketCheck" Content="Masaüstünde kayan bırakma kutusunu göster" Style="{StaticResource ModernCheckBox}" Margin="0,0,0,8"/>
+                        <CheckBox x:Name="MinimizeToTrayCheck" Content="Pencere kapatıldığında sistem tepsisine küçült" Style="{StaticResource ModernCheckBox}" Margin="0,0,0,8"/>
+                        <CheckBox x:Name="StartWithWindowsCheck" Content="Windows açılışında TurboDM'yi otomatik başlat" Style="{StaticResource ModernCheckBox}" Margin="0,0,0,8"/>
+                        <CheckBox x:Name="ShowProgressDialogCheck" Content="İndirme başladığında ilerleme penceresini aç" Style="{StaticResource ModernCheckBox}" Margin="0,0,0,8"/>
+                        <CheckBox x:Name="AutoCloseProgressCheck" Content="İndirme bitince ilerleme penceresini otomatik kapat" Style="{StaticResource ModernCheckBox}" Margin="0,0,0,8"/>
+                        <CheckBox x:Name="PlaySoundCheck" Content="İndirme tamamlandığında bildirim sesi çal" Style="{StaticResource ModernCheckBox}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 2: Connection & Proxy -->
+            <TabItem Header="Bağlantı &amp; Hız">
+                <StackPanel Margin="14">
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220"/>
+                            <ColumnDefinition Width="160"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="36"/>
+                            <RowDefinition Height="36"/>
+                            <RowDefinition Height="36"/>
+                            <RowDefinition Height="36"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Varsayılan Bağlantı Sayısı (1-32):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="MaxConnBox" Grid.Row="0" Grid.Column="1" Style="{StaticResource ModernTextBox}"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Genel Hız Sınırı (KB/sn, 0=Sınırsız):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="GlobalSpeedBox" Grid.Row="1" Grid.Column="1" Style="{StaticResource ModernTextBox}"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Bağlantı Zaman Aşımı (saniye):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TimeoutBox" Grid.Row="2" Grid.Column="1" Style="{StaticResource ModernTextBox}"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Hata Durumunda Yeniden Deneme:" VerticalAlignment="Center"/>
+                        <TextBox x:Name="RetriesBox" Grid.Row="3" Grid.Column="1" Style="{StaticResource ModernTextBox}"/>
+                    </Grid>
+
+                    <TextBlock Text="Varsayılan User-Agent:" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,4"/>
+                    <TextBox x:Name="UserAgentBox" Style="{StaticResource ModernTextBox}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Vekil Sunucu (Proxy):" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="ProxyModeCombo" Width="220" HorizontalAlignment="Left" Height="28" Margin="0,0,0,8"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="130"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ProxyHostBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" ToolTip="Proxy Host"/>
+                        <TextBox x:Name="ProxyPortBox" Grid.Column="1" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" ToolTip="Port"/>
+                        <TextBox x:Name="ProxyUserBox" Grid.Column="2" Style="{StaticResource ModernTextBox}" Margin="0,0,6,0" ToolTip="Kullanıcı Adı"/>
+                        <TextBox x:Name="ProxyPassBox" Grid.Column="3" Style="{StaticResource ModernTextBox}" ToolTip="Parola"/>
+                    </Grid>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Tab 3: Save Folders -->
+            <TabItem Header="Kaydetme">
+                <StackPanel Margin="14">
+                    <TextBlock Text="Varsayılan İndirme Klasörü:" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="DefaultDirBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,8,0"/>
+                        <Button Content="Gözat..." Grid.Column="1" Style="{StaticResource ModernButton}" Click="BrowseDefaultDir_Click"/>
+                    </Grid>
+
+                    <TextBlock Text="Geçici Parça (.part) Klasörü:" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TempDirBox" Grid.Column="0" Style="{StaticResource ModernTextBox}" Margin="0,0,8,0"/>
+                        <Button Content="Gözat..." Grid.Column="1" Style="{StaticResource ModernButton}" Click="BrowseTempDir_Click"/>
+                    </Grid>
+
+                    <CheckBox x:Name="UseCatSubfoldersCheck" Content="Dosyaları kategori alt klasörlerine otomatik ayır (Video, Müzik, Programlar, vb.)"
+                              Style="{StaticResource ModernCheckBox}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="Aynı isimde dosya varsa:" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="DuplicateRuleCombo" Width="260" HorizontalAlignment="Left" Height="28"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Tab 4: Browser Integration -->
+            <TabItem Header="Tarayıcı Entegrasyonu">
+                <StackPanel Margin="14">
+                    <CheckBox x:Name="BridgeEnabledCheck" Content="Chrome / Edge / Brave tarayıcı eklentisi köprüsünü etkinleştir"
+                              Style="{StaticResource ModernCheckBox}" Margin="0,0,0,10"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="Yerel API Portu (127.0.0.1):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox x:Name="BridgePortBox" Width="90" Style="{StaticResource ModernTextBox}" Margin="0,0,12,0"/>
+                        <TextBlock x:Name="BridgeStatusText" Text="Aktif" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}"/>
+                    </StackPanel>
+
+                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                            BorderThickness="1" CornerRadius="8" Padding="12">
+                        <StackPanel>
+                            <TextBlock Text="Tarayıcı Eklentisi Nasıl Kurulur?" FontWeight="Bold" FontSize="13.5" Margin="0,0,0,6"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" LineHeight="20"
+                                       Text="1. Chrome veya Edge adres çubuğuna chrome://extensions (veya edge://extensions) yazın.&#x0a;2. Sağ üstten 'Geliştirici modu' (Developer mode) anahtarını açın.&#x0a;3. 'Paketlenmemiş öğe yükle' (Load unpacked) butonuna tıklayıp aşağıdaki eklenti klasörünü seçin.&#x0a;4. Artık indirmeler, sağ tık menüsü ve YouTube/video oynatıcılarının sağ üstündeki İndir butonu otomatik aktif olur!"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Eklenti Klasörünü Aç" Style="{StaticResource AccentButton}" Click="OpenExtFolder_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Tab 5: Video Siteleri (yt-dlp & FFmpeg) -->
+            <TabItem Header="Video Siteleri">
+                <StackPanel Margin="14">
+                    <TextBlock Text="YouTube, TikTok, Instagram, X, Vimeo ve 1000+ Video Sitesi Motoru" FontWeight="Bold" FontSize="13.5" Margin="0,0,0,8"/>
+
+                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                            BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="yt-dlp Video Motoru" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="YtDlpStatusText" Text="Kontrol ediliyor..." FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                            </StackPanel>
+                            <Button x:Name="DownloadYtDlpSettingsBtn" Grid.Column="1" Content="yt-dlp İndir / Güncelle"
+                                    Style="{StaticResource AccentButton}" Click="DownloadYtDlpSettingsBtn_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                            BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="FFmpeg (1080p/4K Video+Ses Birleştirme &amp; MP3 Dönüştürme)" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="FfmpegStatusText" Text="Kontrol ediliyor..." FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                            </StackPanel>
+                            <Button x:Name="DownloadFfmpegSettingsBtn" Grid.Column="1" Content="FFmpeg İndir"
+                                    Style="{StaticResource ModernButton}" Click="DownloadFfmpegSettingsBtn_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Özel yt-dlp.exe yolu (isteğe bağlı):" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,4"/>
+                    <TextBox x:Name="CustomYtDlpBox" Style="{StaticResource ModernTextBox}" Margin="0,0,0,8"/>
+                    <TextBlock Text="Özel ffmpeg.exe yolu (isteğe bağlı):" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="CustomFfmpegBox" Style="{StaticResource ModernTextBox}"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Kaydet" Style="{StaticResource AccentButton}" Margin="0,0,8,0" Click="Save_Click"/>
+            <Button Content="İptal" Style="{StaticResource ModernButton}" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

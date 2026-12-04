@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TurboDM.Core/TurboDM.Core.csproj" />
+    <Project Path="src/TurboDM.App/TurboDM.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TurboDM.Tests/TurboDM.Tests.csproj" />
+  </Folder>
+</Solution>

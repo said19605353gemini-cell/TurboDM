@@ -1,0 +1,149 @@
+<Window x:Class="TurboDM.App.Views.DownloadProgressWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:TurboDM.App.Controls"
+        Title="İndirme İlerlemesi - TurboDM"
+        Width="660" Height="490"
+        MinWidth="560" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource TextPrimary}">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock x:Name="HeaderFileNameText" Text="dosya.zip" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="HeaderUrlText" Text="https://..." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="{DynamicResource BgSecondary}" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                    <TextBlock x:Name="HeaderPercentText" Text="0%" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Tabs -->
+        <TabControl Grid.Row="1" Background="{DynamicResource BgPrimary}" BorderBrush="{DynamicResource BorderBrushSubtle}">
+            <!-- Tab 1: Download Status -->
+            <TabItem Header="İndirme Durumu">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Metrics Grid -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="24"/>
+                            <RowDefinition Height="24"/>
+                            <RowDefinition Height="24"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Durum:" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock x:Name="StatusValueText" Grid.Row="0" Grid.Column="1" Text="Bağlanıyor..." FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Devam Etme:" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock x:Name="ResumableValueText" Grid.Row="0" Grid.Column="3" Text="--" FontWeight="SemiBold"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Dosya Boyutu:" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock x:Name="TotalSizeValueText" Grid.Row="1" Grid.Column="1" Text="--" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="İndirilen:" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock x:Name="DownloadedValueText" Grid.Row="1" Grid.Column="3" Text="0 B" FontWeight="SemiBold"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Aktarım Hızı:" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock x:Name="SpeedValueText" Grid.Row="2" Grid.Column="1" Text="0 KB/s" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Kalan Süre:" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock x:Name="EtaValueText" Grid.Row="2" Grid.Column="3" Text="--" FontWeight="SemiBold"/>
+                    </Grid>
+
+                    <!-- Segmented Visual Bar -->
+                    <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                        <TextBlock Text="Parçalı İndirme Haritası (Her dilim bir bağlantıyı gösterir):" FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                        <controls:SegmentedProgressBar x:Name="SegmentMapBar" Height="22"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="2" Text="Bağlantı Ayrıntıları:" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+
+                    <!-- Per-Segment DataGrid -->
+                    <DataGrid x:Name="SegmentsGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}"
+                              RowBackground="{DynamicResource BgSurface}" AlternatingRowBackground="{DynamicResource GridRowAlt}"
+                              BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1"
+                              HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="No" Binding="{Binding No}" Width="45"/>
+                            <DataGridTextColumn Header="İndirilen" Binding="{Binding DownloadedText}" Width="110"/>
+                            <DataGridTextColumn Header="Segment Boyutu" Binding="{Binding TotalText}" Width="115"/>
+                            <DataGridTextColumn Header="İlerleme" Binding="{Binding ProgressText}" Width="80"/>
+                            <DataGridTextColumn Header="Hız" Binding="{Binding SpeedText}" Width="100"/>
+                            <DataGridTextColumn Header="Durum" Binding="{Binding StatusText}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Speed Limiter -->
+            <TabItem Header="Hız Sınırlayıcı">
+                <StackPanel Margin="16">
+                    <CheckBox x:Name="EnableSpeedLimitCheck" Content="Bu indirme için hız sınırı uygula"
+                              Style="{StaticResource ModernCheckBox}" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="Maksimum indirme hızı (KB/sn):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox x:Name="SpeedLimitBox" Width="100" Text="1024" Style="{StaticResource ModernTextBox}" Margin="0,0,8,0"/>
+                        <Button Content="Uygula" Style="{StaticResource AccentButton}" Click="ApplySpeedLimit_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="İpucu: 1024 KB/sn = 1 MB/sn. Sınırı kaldırmak için kutunun işaretini kaldırıp Uygula'ya basın."
+                               Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Tab 3: Completion Options -->
+            <TabItem Header="Tamamlanma Seçenekleri">
+                <StackPanel Margin="16">
+                    <CheckBox x:Name="AutoCloseCheck" Content="İndirme tamamlandığında bu pencereyi otomatik kapat"
+                              Style="{StaticResource ModernCheckBox}" Margin="0,0,0,10"/>
+                    <TextBlock Text="İndirme bittiğinde yapılacak işlem:" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,6"/>
+                    <ComboBox x:Name="CompletionActionCombo" Width="280" HorizontalAlignment="Left" Height="30"
+                              SelectionChanged="CompletionActionCombo_SelectionChanged"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <!-- Bottom Action Bar -->
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button x:Name="OpenFolderBtn" Content="Klasörü Aç" Style="{StaticResource ModernButton}" Margin="0,0,8,0"
+                        Visibility="Collapsed" Click="OpenFolderBtn_Click"/>
+                <Button x:Name="OpenFileBtn" Content="Dosyayı Aç" Style="{StaticResource AccentButton}"
+                        Visibility="Collapsed" Click="OpenFileBtn_Click"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="PauseResumeBtn" Content="Durdur" Style="{StaticResource ModernButton}" Margin="0,0,8,0" Click="PauseResumeBtn_Click"/>
+                <Button Content="Arka Plana Gizle" Style="{StaticResource ModernButton}" Click="HideBtn_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,67 @@
+# TurboDM — Gelişmiş İndirme Yöneticisi (IDM Alternatifi)
+
+**TurboDM**, .NET 10 (WPF) ile geliştirilmiş çoklu bağlantılı, dinamik parça bölmeli (Dynamic Segment Splitting), HLS (`.m3u8`) ve video sitesi destekli modern bir Windows masaüstü indirme yöneticisi ve Chrome/Edge tarayıcı eklentisidir.
+
+---
+
+## Özellikler
+
+### İndirme Motoru (`TurboDM.Core`)
+- **Çoklu Bağlantılı Parçalı İndirme & Dinamik Bölme**: Dosyaları 1–32 arası paralel segmente ayırır; biten bağlantılar kalan en büyük segmenti dinamik olarak ikiye bölüp devralır.
+- **Kaldığı Yerden Devam Etme (Resume)**: `RandomAccess.WriteAsync` ile tek `.tdm.part` dosyasına doğrudan yazar ve `.tdm.meta` dosyasıyla duraklatma/kapanma sonrası kaldığı bayttan devam eder.
+- **Süresi Dolan Link Yenileme & Bütünlük Kontrolü**: İndirme adresini yenileme (`RefreshUrl`), MD5 / SHA-256 hash hesaplama ve karşılaştırma.
+- **Dahili HLS (`.m3u8`) İndirici**: Master/Media oynatma listeleri, `EXT-X-MAP` (fMP4) ve `AES-128` şifreli segmentler için dahili paralel indirici ve birleştirici.
+- **YouTube & 1000+ Video Sitesi Desteği**: Video kalitesi seçimi (4K/1080p/720p MP4) ve sadece ses (MP3/M4A) indirme; eksikse uygulama içinden tek tıkla `yt-dlp.exe` ve `FFmpeg` kurulumu.
+- **Canlı Hız Sınırlayıcı**: Küresel ve indirme bazlı anlık hız limiti (`KB/s`).
+- **Kuyruk Yönetimi & Zamanlayıcı**: Eşzamanlı indirme limiti, gün/saat bazlı otomatik başlatma/durdurma ve tamamlanma aksiyonları (dosyayı aç, klasörü aç, uyku, kapat).
+- **Toplu İndirme & Site Yakalayıcı**: `https://site.com/dosya_[01-25].zip`, `[a-f]`, `[1-50:2]` desen genişletme ve web sayfası tarayıp uzantıya göre filtreleme.
+
+### Masaüstü Arayüzü (`TurboDM.App`)
+- Klasik IDM iş akışı + modern Koyu/Açık tema, Türkçe/İngilizce dil desteği.
+- Her indirme için segment dilimlerini canlı çizen **İndirme İlerleme Penceresi** (`SegmentedProgressBar`) ve bağlantı tablosu.
+- Masaüstü **Kayan Bırakma Kutusu** (sürükle-bırak), Win32 **Pano İzleyici** ve **Sistem Tepsisi (Tray)** desteği.
+
+### Chrome / Edge / Brave Tarayıcı Eklentisi (`BrowserExtension/`)
+- Manifest V3 eklentisi yerel HTTP köprüsü (`127.0.0.1:49271`) üzerinden TurboDM ile haberleşir.
+- **Video Oynatıcının Sağ Üst Köşesinde Yüzen İndirme Butonu**: YouTube, Vimeo, TikTok, Instagram, X/Twitter, Twitch vb. sitelerde ve HTML5 `<video>` oynatıcılarında sağ üst köşede açılır (`Video İndir (Kalite Seç)` / `Sadece Ses İndir (MP3/M4A)`).
+- Tarayıcı indirmelerini oturum çerezleri (`Cookie`) ve `Referer` bilgisiyle otomatik yakalama ve sağ tık menüsü.
+
+---
+
+## Proje Yapısı
+
+```text
+TurboDM/
+├── TurboDM.slnx
+├── src/
+│   ├── TurboDM.Core/        # İndirme motorları, HLS, yt-dlp, kuyruklar, site yakalayıcı, HTTP köprüsü
+│   └── TurboDM.App/         # WPF masaüstü arayüzü, diyaloglar, tepsi ve pano izleyici
+├── BrowserExtension/        # Chrome / Edge / Brave Manifest V3 eklentisi
+└── tests/
+    └── TurboDM.Tests/       # Yerel HTTP sunucusuyla uçtan uca entegrasyon testleri
+```
+
+---
+
+## Kurulum ve Çalıştırma
+
+### Gereksinimler
+- Windows 10 / 11
+- [.NET 10 SDK](https://dotnet.microsoft.com/) (veya uyumlu .NET Desktop SDK)
+
+### Derleme ve Test
+```powershell
+dotnet build TurboDM.slnx -c Release
+dotnet run --project tests/TurboDM.Tests/TurboDM.Tests.csproj -c Release
+```
+
+Çalıştırılabilir masaüstü uygulaması:
+```text
+src/TurboDM.App/bin/Release/net10.0-windows/TurboDM.exe
+```
+
+### Tarayıcı Eklentisini Yükleme (Chrome / Edge)
+1. Tarayıcıda `chrome://extensions` (veya `edge://extensions`) adresini açın.
+2. Sağ üstten **Geliştirici modu (Developer mode)** anahtarını açın.
+3. **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıklayıp `BrowserExtension/` klasörünü seçin.
+4. TurboDM masaüstü uygulaması açıkken indirmeler ve videonun sağ üst köşesindeki indirme butonu otomatik çalışır.

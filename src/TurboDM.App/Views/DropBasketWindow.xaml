@@ -1,0 +1,36 @@
+<Window x:Class="TurboDM.App.Views.DropBasketWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TurboDM Sepet"
+        Width="136" Height="116"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        MouseDoubleClick="Window_MouseDoubleClick">
+    <Border x:Name="BasketBorder" CornerRadius="16" Background="#E60F172A"
+            BorderBrush="#38BDF8" BorderThickness="2" Padding="8">
+        <Border.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="Ana Pencereyi Aç" Click="OpenMain_Click"/>
+                <MenuItem Header="Sepeti Gizle" Click="HideBasket_Click"/>
+            </ContextMenu>
+        </Border.ContextMenu>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Path Data="M12,3 L12,16 M7,11 L12,16 L17,11 M5,19 L19,19"
+                  Stroke="#38BDF8" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center"/>
+            <TextBlock Text="TurboDM" Foreground="#F8FAFC" FontWeight="Bold" FontSize="12.5"
+                       HorizontalAlignment="Center" Margin="0,4,0,0"/>
+            <TextBlock x:Name="BasketSpeedText" Text="Link Bırak" Foreground="#94A3B8" FontSize="11"
+                       HorizontalAlignment="Center" Margin="0,2,0,0"/>
+            <TextBlock x:Name="BasketCountText" Text="0 aktif" Foreground="#38BDF8" FontSize="10.5"
+                       HorizontalAlignment="Center"/>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>TurboDM</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">TurboDM</div>
+      <div id="status-line" class="status-off">Bağlantı kontrol ediliyor...</div>
+    </div>
+    <button id="grab-btn" class="btn-secondary" title="Sayfadaki tüm linkleri TurboDM Site Yakalayıcıya gönder">Linkleri Yakala</button>
+  </div>
+
+  <div id="video-page-card" class="card" style="display:none;border-color:#0ea5e9;">
+    <div style="font-weight:600;margin-bottom:6px;color:#38bdf8;">Video Sayfası Algılandı</div>
+    <div style="display:flex;gap:6px;">
+      <button id="dl-page-video-btn" class="btn-primary" style="flex:1;">🎬 Bu Videoyu İndir</button>
+      <button id="dl-page-audio-btn" class="btn-secondary">🎵 MP3</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="toggle-row">
+      <span>Tarayıcı indirmelerini otomatik yakala</span>
+      <input type="checkbox" id="chk-intercept" />
+    </label>
+    <label class="toggle-row">
+      <span>Videonun sağ üstünde indirme butonu göster</span>
+      <input type="checkbox" id="chk-videobar" />
+    </label>
+  </div>
+
+  <div class="section-title">Bu Sekmede Tespit Edilen Medya</div>
+  <div id="media-list" class="list-box">
+    <div class="empty">Henüz doğrudan medya akışı yakalanmadı.</div>
+  </div>
+
+  <div class="section-title">Son TurboDM İndirmeleri</div>
+  <div id="dl-list" class="list-box">
+    <div class="empty">TurboDM masaüstü uygulamasına bağlanılamadı.</div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
