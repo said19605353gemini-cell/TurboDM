@@ -43,7 +43,7 @@ TurboDM/
 
 ---
 
-### Hazır Sürüm (Son Kullanıcı İçin)
+### Hazır Sürüm (Son Kullanıcı İçin — v1.1.0)
 1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `TurboDM-Windows.zip` dosyasını indirip bir klasöre çıkarın.
 2. `TurboDM.exe` dosyasını çalıştırın.
 3. Uygulama içinde **Tarayıcı Eklentisi** butonuna tıklayarak Chrome/Edge kurulum sihirbazını izleyin (`TarayiciEklentisi` klasörünü seçin veya sürükleyip bırakın).
