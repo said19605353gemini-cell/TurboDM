@@ -210,10 +210,12 @@
 
             <!-- Main Downloads DataGrid -->
             <DataGrid x:Name="DownloadsGrid" Grid.Column="2" AutoGenerateColumns="False" IsReadOnly="True"
-                      SelectionMode="Extended" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      SelectionMode="Extended" HeadersVisibility="Column" GridLinesVisibility="All"
                       Background="{DynamicResource BgPrimary}" Foreground="{DynamicResource TextPrimary}"
                       RowBackground="{DynamicResource BgSurface}" AlternatingRowBackground="{DynamicResource GridRowAlt}"
-                      BorderThickness="0" HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}"
+                      BorderThickness="0"
+                      HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}"
+                      VerticalGridLinesBrush="{DynamicResource BorderBrushSubtle}"
                       CanUserResizeRows="False" RowHeight="36"
                       MouseDoubleClick="DownloadsGrid_MouseDoubleClick">
                 <DataGrid.ContextMenu>

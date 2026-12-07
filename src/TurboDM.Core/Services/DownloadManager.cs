@@ -104,6 +104,20 @@ public sealed class DownloadManager : IAsyncDisposable
         SaveDownloads();
     }
 
+    public bool UpdateItemMaxConnections(string itemId, int maxConnections)
+    {
+        var item = GetItem(itemId);
+        if (item is null) return false;
+        if (_activeCts.ContainsKey(itemId) ||
+            item.Status is DownloadStatus.Downloading or DownloadStatus.Probing or DownloadStatus.Merging)
+            return false;
+
+        item.MaxConnections = Math.Clamp(maxConnections, 1, 32);
+        SaveDownloads();
+        DownloadUpdated?.Invoke(item);
+        return true;
+    }
+
     public DownloadItem? GetItem(string id)
     {
         lock (_stateLock)
@@ -242,36 +256,33 @@ public sealed class DownloadManager : IAsyncDisposable
 
         _ = Task.Run(async () =>
         {
+            void RelayLiveProgress(DownloadItem updated)
+            {
+                if (updated.Status is not (DownloadStatus.Paused or DownloadStatus.Completed or DownloadStatus.Error))
+                    DownloadUpdated?.Invoke(updated);
+            }
+
             try
             {
                 if (item.IsVideoPage || VideoSiteService.IsKnownVideoSiteUrl(item.EffectiveUrl))
                 {
                     await _videoEngine.DownloadAsync(
                         item, Settings, _globalThrottler, itemThrottler,
-                        updated =>
-                        {
-                            DownloadUpdated?.Invoke(updated);
-                        },
+                        RelayLiveProgress,
                         cts.Token).ConfigureAwait(false);
                 }
                 else if (item.IsHlsStream || item.EffectiveUrl.Contains(".m3u8", StringComparison.OrdinalIgnoreCase))
                 {
                     await _hlsEngine.DownloadAsync(
                         item, Settings, _globalThrottler, itemThrottler,
-                        updated =>
-                        {
-                            DownloadUpdated?.Invoke(updated);
-                        },
+                        RelayLiveProgress,
                         cts.Token).ConfigureAwait(false);
                 }
                 else
                 {
                     await _segmentedEngine.DownloadAsync(
                         item, Settings, _globalThrottler, itemThrottler,
-                        updated =>
-                        {
-                            DownloadUpdated?.Invoke(updated);
-                        },
+                        RelayLiveProgress,
                         cts.Token).ConfigureAwait(false);
                 }
             }
@@ -279,20 +290,19 @@ public sealed class DownloadManager : IAsyncDisposable
             {
                 item.Status = DownloadStatus.Paused;
                 item.SpeedBytesPerSec = 0;
-                DownloadUpdated?.Invoke(item);
             }
             catch (Exception ex)
             {
                 item.Status = DownloadStatus.Error;
                 item.SpeedBytesPerSec = 0;
                 item.ErrorMessage = ex.Message;
-                DownloadUpdated?.Invoke(item);
             }
             finally
             {
                 _activeCts.TryRemove(itemId, out _);
                 cts.Dispose();
                 SaveDownloads();
+                DownloadUpdated?.Invoke(item);
 
                 if (item.Status == DownloadStatus.Completed)
                 {

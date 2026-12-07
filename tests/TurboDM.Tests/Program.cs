@@ -120,9 +120,9 @@ var serverTask = Task.Run(async () =>
             {
                 var path = req.Url?.AbsolutePath ?? "/";
 
-                if (path is "/large.bin" or "/renewed.bin" or "/expired.bin")
+                if (path is "/large.bin" or "/large_slow.bin" or "/renewed.bin" or "/expired.bin")
                 {
-                    var data = path == "/large.bin" ? payloadLarge : payloadMedium;
+                    var data = path is "/large.bin" or "/large_slow.bin" ? payloadLarge : payloadMedium;
                     resp.AddHeader("Accept-Ranges", "bytes");
                     resp.ContentType = "application/octet-stream";
                     resp.AddHeader("Content-Disposition", $"attachment; filename=\"{path.TrimStart('/')}\"");
@@ -148,8 +148,8 @@ var serverTask = Task.Run(async () =>
                         resp.AddHeader("Content-Range", $"bytes {start}-{end}/{data.Length}");
                         resp.ContentLength64 = len;
 
-                        // Throttle slightly on /expired.bin so pause tests catch mid-flight bytes cleanly
-                        if (path == "/expired.bin")
+                        // Throttle slightly on /expired.bin and /large_slow.bin so pause tests catch mid-flight bytes cleanly
+                        if (path is "/expired.bin" or "/large_slow.bin")
                         {
                             int sent = 0;
                             while (sent < len)
@@ -608,6 +608,49 @@ await RunTestAsync("10. VideoSiteDownloadEngine end-to-end process execution & B
     var resp = await http.PostAsync($"http://127.0.0.1:{port}/api/download", body);
     Assert(resp.StatusCode == HttpStatusCode.Accepted, "Bridge did not accept video page request");
     Assert(gotReq is { IsVideoPage: true, AudioOnly: true, PreferredQuality: "mp3" }, "Video flags / quality were not preserved by bridge");
+});
+
+await RunTestAsync("11. Pause download, raise connections from 4 to 16, and resume integrity", async () =>
+{
+    var dir = Path.Combine(testRoot, "t11");
+    await using var dm = new DownloadManager(dir);
+    var s = dm.Settings;
+    s.DefaultSaveDirectory = Path.Combine(dir, "Downloads");
+    s.TempDirectory = Path.Combine(dir, "Temp");
+    s.UseCategorySubfolders = false;
+    dm.UpdateSettings(s);
+
+    var item = dm.AddDownload($"http://127.0.0.1:{serverPort}/large_slow.bin", "boost_conn.bin", maxConnections: 4, startImmediately: false);
+    var pausedTcs = new TaskCompletionSource();
+    bool pauseOnce = false;
+    dm.DownloadUpdated += upd =>
+    {
+        if (upd.Id == item.Id && !pauseOnce && upd.Status == DownloadStatus.Downloading && upd.DownloadedBytes >= 64 * 1024)
+        {
+            pauseOnce = true;
+            dm.PauseDownload(item.Id);
+        }
+        if (upd.Id == item.Id && pauseOnce && upd.Status == DownloadStatus.Paused && upd.DownloadedBytes >= 64 * 1024)
+            pausedTcs.TrySetResult();
+    };
+
+    dm.StartDownload(item.Id);
+    await Task.WhenAny(pausedTcs.Task, Task.Delay(10000));
+    Assert(item.Status == DownloadStatus.Paused, $"Expected Paused, got {item.Status}");
+
+    // Cannot change while active; CAN change while paused (4 -> 16)
+    Assert(dm.UpdateItemMaxConnections(item.Id, 16), "Failed to update MaxConnections while paused");
+    Assert(item.MaxConnections == 16, "MaxConnections not updated to 16");
+
+    item.FinalUrl = $"http://127.0.0.1:{serverPort}/large.bin";
+    var doneTcs = new TaskCompletionSource();
+    dm.DownloadCompleted += c => { if (c.Id == item.Id) doneTcs.TrySetResult(); };
+    dm.StartDownload(item.Id);
+
+    await Task.WhenAny(doneTcs.Task, Task.Delay(15000));
+    Assert(item.Status == DownloadStatus.Completed, $"Expected Completed, got {item.Status}: {item.ErrorMessage}");
+    Assert(item.Segments.Count >= 16, $"Expected >= 16 segments after boosting from 4 to 16, got {item.Segments.Count}");
+    Assert(item.Sha256 == payloadLargeHash, "SHA-256 mismatch after connection boost resume!");
 });
 
 await serverCts.CancelAsync();

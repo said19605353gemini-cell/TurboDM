@@ -57,7 +57,7 @@
                     <Button Click="PauseSelected_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
                         <StackPanel HorizontalAlignment="Center" Spacing="3">
                             <PathIcon Data="M7,5 H10 V19 H7 Z M14,5 H17 V19 H14 Z" Foreground="#F59E0B" Width="20" Height="20"/>
-                            <TextBlock x:Name="TbPause" Text="Duraklat" FontSize="11"/>
+                            <TextBlock x:Name="TbPause" Text="Durdur" FontSize="11"/>
                         </StackPanel>
                     </Button>
                     <Button Click="PauseAll_Click" Margin="2,0" Padding="10,6" Background="Transparent" BorderThickness="0">
@@ -144,68 +144,106 @@
                 </Grid>
             </Border>
 
-            <!-- Center Downloads List -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,*">
-                <Border Grid.Row="0" BorderBrush="#2E3C51" BorderThickness="0,0,0,1" Padding="12,8">
-                    <Grid ColumnDefinitions="240,85,130,150,85,90,70,*">
-                        <TextBlock Grid.Column="0" Text="Dosya Adı" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="1" Text="Boyut" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="2" Text="Durum" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="3" Text="İlerleme" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="4" Text="Kalan" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="5" Text="Hız" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="6" Text="Bağlantı" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="7" Text="Tarih" FontWeight="SemiBold" Opacity="0.75"/>
-                    </Grid>
-                </Border>
+            <!-- Center Downloads Table with Crisp Row & Column Grid Lines -->
+            <Border Grid.Column="1" BorderBrush="#2A374C" BorderThickness="1,0,0,0">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Background="#162033" BorderBrush="#2A374C" BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="250,90,130,165,90,95,75,*">
+                            <Border Grid.Column="0" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="10,8">
+                                <TextBlock Text="Dosya Adı" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="1" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,8">
+                                <TextBlock Text="Boyut" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="2" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,8">
+                                <TextBlock Text="Durum" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="3" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,8">
+                                <TextBlock Text="İlerleme" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="4" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,8">
+                                <TextBlock Text="Kalan" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="5" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,8">
+                                <TextBlock Text="Hız" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="6" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,8">
+                                <TextBlock Text="Bağlantı" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="7" Padding="8,8">
+                                <TextBlock Text="Tarih" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                        </Grid>
+                    </Border>
 
-                <ListBox x:Name="DownloadsList" Grid.Row="1" SelectionMode="Multiple" DoubleTapped="DownloadsList_DoubleTapped">
-                    <ListBox.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="İlerleme Penceresini Göster" Click="ShowProgressWindow_Click"/>
-                            <MenuItem Header="Dosyayı Aç" Click="OpenFile_Click"/>
-                            <MenuItem Header="Klasörü Aç" Click="OpenFolder_Click"/>
-                            <Separator/>
-                            <MenuItem Header="Başlat / Devam Et" Click="ResumeSelected_Click"/>
-                            <MenuItem Header="Duraklat" Click="PauseSelected_Click"/>
-                            <MenuItem Header="Yeniden İndir" Click="RedownloadSelected_Click"/>
-                            <Separator/>
-                            <MenuItem Header="Kuyruğa Taşı" x:Name="MoveToQueueMenu"/>
-                            <MenuItem Header="URL'yi Kopyala" Click="CopyUrl_Click"/>
-                            <MenuItem Header="Özellikler / Adres Yenile..." Click="PropertiesSelected_Click"/>
-                            <Separator/>
-                            <MenuItem Header="Listeden Kaldır" Click="DeleteFromList_Click"/>
-                            <MenuItem Header="Diskten ve Listeden Sil" Click="DeleteFromDisk_Click"/>
-                        </ContextMenu>
-                    </ListBox.ContextMenu>
+                    <ListBox x:Name="DownloadsList" Grid.Row="1" Classes="table-list" SelectionMode="Multiple" DoubleTapped="DownloadsList_DoubleTapped">
+                        <ListBox.ContextMenu>
+                            <ContextMenu x:Name="DownloadsContextMenu" Opening="DownloadsContextMenu_Opening">
+                                <MenuItem x:Name="CtxProgressItem" Header="İlerleme Penceresini Göster" Click="ShowProgressWindow_Click"/>
+                                <MenuItem x:Name="CtxOpenFileItem" Header="Dosyayı Aç" Click="OpenFile_Click"/>
+                                <MenuItem x:Name="CtxOpenFolderItem" Header="Klasörü Aç" Click="OpenFolder_Click"/>
+                                <Separator/>
+                                <MenuItem x:Name="CtxResumeItem" Header="Başlat / Devam Et" Click="ResumeSelected_Click"/>
+                                <MenuItem x:Name="CtxPauseItem" Header="Durdur" Click="PauseSelected_Click"/>
+                                <MenuItem x:Name="CtxRedownloadItem" Header="Yeniden İndir" Click="RedownloadSelected_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Kuyruğa Taşı" x:Name="MoveToQueueMenu"/>
+                                <MenuItem x:Name="CtxCopyUrlItem" Header="URL'yi Kopyala" Click="CopyUrl_Click"/>
+                                <MenuItem x:Name="CtxPropertiesItem" Header="Özellikler / Adres Yenile..." Click="PropertiesSelected_Click"/>
+                                <Separator/>
+                                <MenuItem x:Name="CtxDeleteListItem" Header="Listeden Kaldır" Click="DeleteFromList_Click"/>
+                                <MenuItem x:Name="CtxDeleteDiskItem" Header="Diskten ve Listeden Sil" Click="DeleteFromDisk_Click"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
 
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Grid ColumnDefinitions="240,85,130,150,85,90,70,*" Margin="2,3">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
-                                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding CategoryBadge}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="250,90,130,165,90,95,75,*">
+                                    <Border Grid.Column="0" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CategoryBadge}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="190"/>
+                                        </StackPanel>
                                     </Border>
-                                    <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="185"/>
-                                </StackPanel>
 
-                                <TextBlock Grid.Column="1" Text="{Binding SizeText}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Column="1" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                        <TextBlock Text="{Binding SizeText}" VerticalAlignment="Center"/>
+                                    </Border>
 
-                                <Grid Grid.Column="3" Margin="0,0,10,0" VerticalAlignment="Center">
-                                    <ProgressBar Value="{Binding ProgressPercent}" Minimum="0" Maximum="100" Height="16"/>
-                                    <TextBlock Text="{Binding ProgressText}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="2" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </Border>
+
+                                    <Border Grid.Column="3" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                        <Grid VerticalAlignment="Center">
+                                            <ProgressBar Value="{Binding ProgressPercent}" Minimum="0" Maximum="100" MinWidth="0" HorizontalAlignment="Stretch" Height="16"/>
+                                            <TextBlock Text="{Binding ProgressText}" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Grid.Column="4" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                        <TextBlock Text="{Binding EtaText}" VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <Border Grid.Column="5" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                        <TextBlock Text="{Binding SpeedText}" VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <Border Grid.Column="6" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                        <TextBlock Text="{Binding ConnectionsText}" VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <Border Grid.Column="7" Padding="8,6">
+                                        <TextBlock Text="{Binding AddedDateText}" VerticalAlignment="Center" Opacity="0.75"/>
+                                    </Border>
                                 </Grid>
-
-                                <TextBlock Grid.Column="4" Text="{Binding EtaText}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="5" Text="{Binding SpeedText}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="6" Text="{Binding ConnectionsText}" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="7" Text="{Binding AddedDateText}" VerticalAlignment="Center" Opacity="0.75"/>
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
         </Grid>
 
         <!-- Bottom Status Bar -->

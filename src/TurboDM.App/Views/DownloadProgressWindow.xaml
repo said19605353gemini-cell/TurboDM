@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:TurboDM.App.Controls"
         Title="İndirme İlerlemesi - TurboDM"
-        Width="660" Height="490"
-        MinWidth="560" MinHeight="420"
+        Width="680" Height="540"
+        MinWidth="580" MinHeight="460"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgPrimary}"
         Foreground="{DynamicResource TextPrimary}">
@@ -23,7 +23,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
+                <StackPanel Grid.Column="0" Margin="0,0,12,0">
                     <TextBlock x:Name="HeaderFileNameText" Text="dosya.zip" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="HeaderUrlText" Text="https://..." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                 </StackPanel>
@@ -48,9 +48,9 @@
                     <!-- Metrics Grid -->
                     <Grid Grid.Row="0" Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="130"/>
-                            <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="115"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -77,26 +77,45 @@
 
                     <!-- Segmented Visual Bar -->
                     <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                        <TextBlock Text="Parçalı İndirme Haritası (Her dilim bir bağlantıyı gösterir):" FontSize="11.5"
+                        <TextBlock Text="Parçalı İndirme Haritası:" FontSize="11.5"
                                    Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
                         <controls:SegmentedProgressBar x:Name="SegmentMapBar" Height="22"/>
                     </StackPanel>
 
-                    <TextBlock Grid.Row="2" Text="Bağlantı Ayrıntıları:" FontSize="12" FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                    <!-- Connection Count Control (Editable when stopped/paused) -->
+                    <Border Grid.Row="2" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                            BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Bağlantı Sayısı:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button x:Name="DecreaseConnBtn" Content=" - " Style="{StaticResource ModernButton}" Padding="7,2" Margin="0,0,4,0" Click="DecreaseConnBtn_Click"/>
+                                <ComboBox x:Name="ConnectionsCombo" Width="76" Height="26" SelectionChanged="ConnectionsCombo_SelectionChanged"/>
+                                <Button x:Name="IncreaseConnBtn" Content=" + " Style="{StaticResource ModernButton}" Padding="7,2" Margin="4,0,10,0" Click="IncreaseConnBtn_Click"/>
+                                <TextBlock x:Name="ConnHintText" Text="Değiştirmek için önce Durdur'a basın"
+                                           FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="ActiveConnBadge" Grid.Column="1" Text="8 / 8" FontWeight="Bold"
+                                       Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
 
-                    <!-- Per-Segment DataGrid -->
+                    <!-- Per-Segment DataGrid with Row & Column Grid Lines -->
                     <DataGrid x:Name="SegmentsGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              HeadersVisibility="Column" GridLinesVisibility="All"
                               Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}"
                               RowBackground="{DynamicResource BgSurface}" AlternatingRowBackground="{DynamicResource GridRowAlt}"
                               BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1"
-                              HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}">
+                              HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}"
+                              VerticalGridLinesBrush="{DynamicResource BorderBrushSubtle}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="No" Binding="{Binding No}" Width="45"/>
                             <DataGridTextColumn Header="İndirilen" Binding="{Binding DownloadedText}" Width="110"/>
                             <DataGridTextColumn Header="Segment Boyutu" Binding="{Binding TotalText}" Width="115"/>
-                            <DataGridTextColumn Header="İlerleme" Binding="{Binding ProgressText}" Width="80"/>
+                            <DataGridTextColumn Header="%" Binding="{Binding ProgressText}" Width="75"/>
                             <DataGridTextColumn Header="Hız" Binding="{Binding SpeedText}" Width="100"/>
                             <DataGridTextColumn Header="Durum" Binding="{Binding StatusText}" Width="*"/>
                         </DataGrid.Columns>
@@ -105,7 +124,7 @@
             </TabItem>
 
             <!-- Tab 2: Speed Limiter -->
-            <TabItem Header="Hız Sınırlayıcı">
+            <TabItem Header="Hız Sınırı">
                 <StackPanel Margin="16">
                     <CheckBox x:Name="EnableSpeedLimitCheck" Content="Bu indirme için hız sınırı uygula"
                               Style="{StaticResource ModernCheckBox}" Margin="0,0,0,12"/>
@@ -120,7 +139,7 @@
             </TabItem>
 
             <!-- Tab 3: Completion Options -->
-            <TabItem Header="Tamamlanma Seçenekleri">
+            <TabItem Header="Bitiş İşlemi">
                 <StackPanel Margin="16">
                     <CheckBox x:Name="AutoCloseCheck" Content="İndirme tamamlandığında bu pencereyi otomatik kapat"
                               Style="{StaticResource ModernCheckBox}" Margin="0,0,0,10"/>
@@ -131,7 +150,7 @@
             </TabItem>
         </TabControl>
 
-        <!-- Bottom Action Bar -->
+        <!-- Bottom Action Bar (Clear Separate Start / Stop / Hide buttons) -->
         <Grid Grid.Row="2" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button x:Name="OpenFolderBtn" Content="Klasörü Aç" Style="{StaticResource ModernButton}" Margin="0,0,8,0"
@@ -141,7 +160,8 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="PauseResumeBtn" Content="Durdur" Style="{StaticResource ModernButton}" Margin="0,0,8,0" Click="PauseResumeBtn_Click"/>
+                <Button x:Name="StartBtn" Content="Başlat" Width="90" Style="{StaticResource AccentButton}" Margin="0,0,8,0" Click="StartBtn_Click"/>
+                <Button x:Name="StopBtn" Content="Durdur" Width="90" Style="{StaticResource ModernButton}" Margin="0,0,8,0" Click="StopBtn_Click"/>
                 <Button Content="Arka Plana Gizle" Style="{StaticResource ModernButton}" Click="HideBtn_Click"/>
             </StackPanel>
         </Grid>

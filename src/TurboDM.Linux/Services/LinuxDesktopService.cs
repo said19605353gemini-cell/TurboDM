@@ -10,11 +10,33 @@ public static class LinuxDesktopService
     public static void OpenFile(string filePath)
     {
         if (!File.Exists(filePath)) return;
+        if (OperatingSystem.IsWindows())
+        {
+            try { Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true }); } catch { }
+            return;
+        }
         RunDetached("xdg-open", filePath);
     }
 
     public static void OpenContainingFolder(string filePath)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            try
+            {
+                if (File.Exists(filePath))
+                    Process.Start("explorer.exe", $"/select,\"{filePath}\"");
+                else
+                {
+                    var winDir = Path.GetDirectoryName(filePath);
+                    if (!string.IsNullOrWhiteSpace(winDir) && Directory.Exists(winDir))
+                        Process.Start("explorer.exe", $"\"{winDir}\"");
+                }
+            }
+            catch { }
+            return;
+        }
+
         var dir = File.Exists(filePath) ? Path.GetDirectoryName(filePath) : filePath;
         if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
             RunDetached("xdg-open", dir);
@@ -22,12 +44,22 @@ public static class LinuxDesktopService
 
     public static void OpenFolder(string folderPath)
     {
-        if (Directory.Exists(folderPath))
-            RunDetached("xdg-open", folderPath);
+        if (!Directory.Exists(folderPath)) return;
+        if (OperatingSystem.IsWindows())
+        {
+            try { Process.Start("explorer.exe", $"\"{folderPath}\""); } catch { }
+            return;
+        }
+        RunDetached("xdg-open", folderPath);
     }
 
     public static void OpenUrl(string url)
     {
+        if (OperatingSystem.IsWindows())
+        {
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+            return;
+        }
         RunDetached("xdg-open", url);
     }
 
@@ -35,6 +67,11 @@ public static class LinuxDesktopService
     {
         try
         {
+            if (OperatingSystem.IsWindows())
+            {
+                Console.Beep(880, 180);
+                return;
+            }
             var soundPath = "/usr/share/sounds/freedesktop/stereo/complete.oga";
             if (File.Exists(soundPath))
                 RunDetached("paplay", soundPath);
@@ -56,16 +93,25 @@ public static class LinuxDesktopService
                 Dispatcher.UIThread.Post(() => (Application.Current as App)?.ExitApplication());
                 break;
             case PostCompletionAction.SleepSystem:
-                RunDetached("systemctl", "suspend");
+                if (OperatingSystem.IsWindows())
+                    RunDetached("rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0");
+                else
+                    RunDetached("systemctl", "suspend");
                 break;
             case PostCompletionAction.ShutdownSystem:
-                RunDetached("systemctl", "poweroff");
+                if (OperatingSystem.IsWindows())
+                    RunDetached("shutdown", "/s", "/t", "15");
+                else
+                    RunDetached("systemctl", "poweroff");
                 break;
         }
     }
 
     public static void SetAutostart(bool enabled)
     {
+        if (OperatingSystem.IsWindows())
+            return;
+
         try
         {
             var autostartDir = Path.Combine(

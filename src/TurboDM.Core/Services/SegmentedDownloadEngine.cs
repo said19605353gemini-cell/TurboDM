@@ -111,6 +111,7 @@ public sealed class SegmentedDownloadEngine
                 else
                     seg.Status = SegmentStatus.Pending;
             }
+            RebalancePendingSegmentsForConnections(item);
         }
 
         item.Status = DownloadStatus.Downloading;
@@ -137,7 +138,7 @@ public sealed class SegmentedDownloadEngine
         var monitorTask = RunMonitorLoopAsync(item, metaPath, segmentLock, onProgress, linkedCts.Token);
 
         int workerCount = item.IsResumable && item.TotalBytes > 0
-            ? Math.Clamp(item.Segments.Count, 1, Math.Clamp(item.MaxConnections, 1, 32))
+            ? Math.Clamp(item.MaxConnections, 1, 32)
             : 1;
 
         Exception? fatalError = null;
@@ -230,6 +231,45 @@ public sealed class SegmentedDownloadEngine
         item.CompletedAt = DateTime.Now;
         item.SpeedBytesPerSec = 0;
         onProgress?.Invoke(item);
+    }
+
+    private static void RebalancePendingSegmentsForConnections(DownloadItem item)
+    {
+        if (!item.IsResumable || item.TotalBytes <= 0)
+            return;
+
+        int targetCount = Math.Clamp(item.MaxConnections, 1, 32);
+        var pending = item.Segments
+            .Where(s => s.Status == SegmentStatus.Pending && s.EndByte >= s.StartByte && s.RemainingBytes > 0)
+            .ToList();
+
+        while (pending.Count < targetCount)
+        {
+            var largest = pending
+                .Where(s => s.RemainingBytes >= MinInitialSegmentSize * 2)
+                .OrderByDescending(s => s.RemainingBytes)
+                .FirstOrDefault();
+
+            if (largest is null)
+                break;
+
+            long currentOffset = largest.StartByte + largest.DownloadedBytes;
+            long remaining = largest.EndByte - currentOffset + 1;
+            long splitPoint = currentOffset + (remaining / 2);
+            long oldEnd = largest.EndByte;
+
+            largest.EndByte = splitPoint - 1;
+            var extraSeg = new SegmentInfo
+            {
+                Index = item.Segments.Count,
+                StartByte = splitPoint,
+                EndByte = oldEnd,
+                DownloadedBytes = 0,
+                Status = SegmentStatus.Pending
+            };
+            item.Segments.Add(extraSeg);
+            pending.Add(extraSeg);
+        }
     }
 
     private static void InitializeSegments(DownloadItem item)

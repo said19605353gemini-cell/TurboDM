@@ -15,7 +15,7 @@ import tarfile
 import time
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 PACKAGE_NAME = "turbodm"
 ARCH = "amd64"
 

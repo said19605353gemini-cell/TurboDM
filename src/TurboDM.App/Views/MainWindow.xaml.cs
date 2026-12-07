@@ -42,6 +42,7 @@ public partial class MainWindow : Window
             _tray.AppIcon.Handle, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
 
         DownloadsGrid.ItemsSource = _visibleRows;
+        DownloadsGrid.PreviewMouseRightButtonDown += DownloadsGrid_PreviewMouseRightButtonDown;
 
         _clipboardMonitor.Attach(this, () => _manager.Settings);
         _clipboardMonitor.UrlDetected += OnClipboardUrlDetected;
@@ -368,6 +369,19 @@ public partial class MainWindow : Window
         win.Closed += (_, _) => _progressWindows.Remove(item.Id);
         _progressWindows[item.Id] = win;
         win.Show();
+    }
+
+    private void DownloadsGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject dep) return;
+        while (dep is not null && dep is not DataGridRow)
+            dep = System.Windows.Media.VisualTreeHelper.GetParent(dep);
+
+        if (dep is DataGridRow row && row.Item is not null && !DownloadsGrid.SelectedItems.Contains(row.Item))
+        {
+            DownloadsGrid.SelectedItems.Clear();
+            DownloadsGrid.SelectedItems.Add(row.Item);
+        }
     }
 
     private List<DownloadRowViewModel> GetSelectedRows() =>

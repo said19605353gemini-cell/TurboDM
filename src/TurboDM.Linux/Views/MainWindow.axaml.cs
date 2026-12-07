@@ -6,6 +6,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using TurboDM.Core.Models;
 using TurboDM.Core.Services;
 using TurboDM.Linux.Services;
@@ -51,6 +52,7 @@ public partial class MainWindow : Window
         catch { }
 
         DownloadsList.ItemsSource = _visibleRows;
+        DownloadsList.AddHandler(PointerPressedEvent, OnDownloadsListPointerPressed, RoutingStrategies.Tunnel);
 
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
@@ -228,7 +230,7 @@ public partial class MainWindow : Window
     private void RefreshQueuesSidebar()
     {
         QueuesNode.Items.Clear();
-        var moveItems = new List<MenuItem>();
+        MoveToQueueMenu.Items.Clear();
 
         foreach (var q in _manager.GetQueuesSnapshot())
         {
@@ -244,9 +246,8 @@ public partial class MainWindow : Window
                     RebuildRows();
                 }
             };
-            moveItems.Add(mi);
+            MoveToQueueMenu.Items.Add(mi);
         }
-        MoveToQueueMenu.ItemsSource = moveItems;
     }
 
     private void OnDownloadAdded(DownloadItem item)
@@ -360,6 +361,44 @@ public partial class MainWindow : Window
         win.Closed += (_, _) => _progressWindows.Remove(item.Id);
         _progressWindows[item.Id] = win;
         win.Show();
+    }
+
+    private void OnDownloadsListPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(DownloadsList).Properties.IsRightButtonPressed)
+            return;
+
+        if (e.Source is Visual visual)
+        {
+            var listItem = visual.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+            if (listItem?.DataContext is DownloadRowViewModel row)
+            {
+                if (DownloadsList.SelectedItems is not null && !DownloadsList.SelectedItems.Contains(row))
+                {
+                    DownloadsList.SelectedItems.Clear();
+                    DownloadsList.SelectedItems.Add(row);
+                }
+            }
+        }
+    }
+
+    private void DownloadsContextMenu_Opening(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        var selected = GetSelectedRows();
+        bool hasAny = selected.Count > 0;
+        var first = selected.FirstOrDefault();
+
+        CtxProgressItem.IsEnabled = first is not null;
+        CtxOpenFileItem.IsEnabled = first is not null && first.Status == DownloadStatus.Completed;
+        CtxOpenFolderItem.IsEnabled = first is not null;
+        CtxResumeItem.IsEnabled = selected.Any(r => r.Status is not (DownloadStatus.Downloading or DownloadStatus.Probing or DownloadStatus.Merging or DownloadStatus.Completed));
+        CtxPauseItem.IsEnabled = selected.Any(r => r.Status is DownloadStatus.Downloading or DownloadStatus.Probing or DownloadStatus.Queued);
+        CtxRedownloadItem.IsEnabled = hasAny;
+        MoveToQueueMenu.IsEnabled = hasAny;
+        CtxCopyUrlItem.IsEnabled = first is not null;
+        CtxPropertiesItem.IsEnabled = first is not null;
+        CtxDeleteListItem.IsEnabled = hasAny;
+        CtxDeleteDiskItem.IsEnabled = hasAny;
     }
 
     private List<DownloadRowViewModel> GetSelectedRows() =>
@@ -563,7 +602,7 @@ public partial class MainWindow : Window
         bool tr = _manager.Settings.Language == AppLanguage.Turkish;
         TbAddUrl.Text = tr ? "Yeni İndirme" : "New Download";
         TbResume.Text = tr ? "Başlat" : "Start";
-        TbPause.Text = tr ? "Duraklat" : "Pause";
+        TbPause.Text = tr ? "Durdur" : "Stop";
         TbStopAll.Text = LocalizationService.Get("StopAll");
         TbDelete.Text = LocalizationService.Get("Delete");
         TbTools.Text = tr ? "Araçlar ▾" : "Tools ▾";

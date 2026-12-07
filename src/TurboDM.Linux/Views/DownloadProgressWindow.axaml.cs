@@ -13,10 +13,13 @@ public sealed record ActionOption(PostCompletionAction Action, string Label);
 
 public partial class DownloadProgressWindow : Window
 {
+    private static readonly int[] ConnectionPresets = [1, 2, 4, 8, 12, 16, 24, 32];
+
     private readonly DownloadManager _manager;
     private readonly DownloadItem _item;
     private readonly ObservableCollection<SegmentRowViewModel> _segmentRows = [];
     private readonly DispatcherTimer _uiTimer;
+    private bool _syncingConnCombo;
 
     public DownloadProgressWindow()
     {
@@ -32,6 +35,14 @@ public partial class DownloadProgressWindow : Window
         _manager = manager;
         _item = item;
         SegmentsList.ItemsSource = _segmentRows;
+
+        var choices = ConnectionPresets.Contains(item.MaxConnections)
+            ? ConnectionPresets.ToList()
+            : ConnectionPresets.Append(item.MaxConnections).OrderBy(x => x).ToList();
+        ConnectionsCombo.ItemsSource = choices;
+        _syncingConnCombo = true;
+        ConnectionsCombo.SelectedItem = item.MaxConnections;
+        _syncingConnCombo = false;
 
         EnableSpeedLimitCheck.IsChecked = item.SpeedLimitBytesPerSec > 0;
         SpeedLimitBox.Text = item.SpeedLimitBytesPerSec > 0 ? (item.SpeedLimitBytesPerSec / 1024).ToString() : "1024";
@@ -105,25 +116,78 @@ public partial class DownloadProgressWindow : Window
         }
 
         bool isRunning = _item.Status is DownloadStatus.Downloading or DownloadStatus.Probing or DownloadStatus.Merging;
-        PauseResumeBtn.Content = isRunning ? "Duraklat" : "Devam Et";
-        PauseResumeBtn.IsEnabled = _item.Status != DownloadStatus.Completed;
+        bool isCompleted = _item.Status == DownloadStatus.Completed;
 
-        if (_item.Status == DownloadStatus.Completed)
+        StartBtn.IsEnabled = !isRunning && !isCompleted;
+        StopBtn.IsEnabled = isRunning;
+
+        bool canEditConnections = !isRunning && !isCompleted && (_item.IsResumable || _item.IsHlsStream || _item.IsVideoPage || _item.Segments.Count == 0);
+        ConnectionsCombo.IsEnabled = canEditConnections;
+        DecreaseConnBtn.IsEnabled = canEditConnections && _item.MaxConnections > 1;
+        IncreaseConnBtn.IsEnabled = canEditConnections && _item.MaxConnections < 32;
+
+        if (isRunning)
+            ConnHintText.Text = "Değiştirmek için önce Durdur'a basın";
+        else if (isCompleted)
+            ConnHintText.Text = "İndirme tamamlandı";
+        else if (!canEditConnections)
+            ConnHintText.Text = "Bu sunucu tek bağlantıyı destekliyor";
+        else
+            ConnHintText.Text = "Yeni bağlantı sayısını seçip Başlat'a basın";
+
+        int activeCount = segSnapshot.Count(s => s.Status == SegmentStatus.Downloading);
+        ActiveConnBadge.Text = isRunning ? $"{activeCount} / {_item.MaxConnections} aktif" : $"{_item.MaxConnections} bağlantı";
+
+        if (isCompleted)
         {
             OpenFolderBtn.IsVisible = true;
             OpenFileBtn.IsVisible = true;
-            _uiTimer.Stop();
             if (AutoCloseCheck.IsChecked == true)
                 Close();
         }
     }
 
-    private void PauseResumeBtn_Click(object? sender, RoutedEventArgs e)
+    private void StartBtn_Click(object? sender, RoutedEventArgs e)
     {
-        if (_item.Status is DownloadStatus.Downloading or DownloadStatus.Probing)
-            _manager.PauseDownload(_item.Id);
-        else
-            _manager.StartDownload(_item.Id);
+        _manager.StartDownload(_item.Id);
+        RefreshUi();
+    }
+
+    private void StopBtn_Click(object? sender, RoutedEventArgs e)
+    {
+        _manager.PauseDownload(_item.Id);
+        RefreshUi();
+    }
+
+    private void DecreaseConnBtn_Click(object? sender, RoutedEventArgs e) =>
+        SetConnections(_item.MaxConnections - 1);
+
+    private void IncreaseConnBtn_Click(object? sender, RoutedEventArgs e) =>
+        SetConnections(_item.MaxConnections + 1);
+
+    private void ConnectionsCombo_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _syncingConnCombo) return;
+        if (ConnectionsCombo.SelectedItem is int count)
+            SetConnections(count);
+    }
+
+    private void SetConnections(int value)
+    {
+        int clamped = Math.Clamp(value, 1, 32);
+        if (!_manager.UpdateItemMaxConnections(_item.Id, clamped))
+            return;
+
+        if (ConnectionsCombo.ItemsSource is List<int> list && !list.Contains(clamped))
+        {
+            list.Add(clamped);
+            list.Sort();
+            ConnectionsCombo.ItemsSource = null;
+            ConnectionsCombo.ItemsSource = list;
+        }
+        _syncingConnCombo = true;
+        ConnectionsCombo.SelectedItem = clamped;
+        _syncingConnCombo = false;
         RefreshUi();
     }
 

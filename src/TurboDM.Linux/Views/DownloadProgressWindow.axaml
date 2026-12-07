@@ -2,13 +2,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:TurboDM.Linux.Controls"
         x:Class="TurboDM.Linux.Views.DownloadProgressWindow"
-        Width="660" Height="490" MinWidth="540" MinHeight="410"
+        Width="690" Height="560" MinWidth="580" MinHeight="480"
         WindowStartupLocation="CenterScreen"
         Title="İndirme İlerlemesi - TurboDM">
     <Grid RowDefinitions="Auto,*,Auto" Margin="14">
         <Border Grid.Row="0" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,10">
             <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0">
+                <StackPanel Grid.Column="0" Margin="0,0,12,0">
                     <TextBlock x:Name="HeaderFileNameText" Text="dosya.zip" FontSize="15" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="HeaderUrlText" Text="https://..." FontSize="11.5" Opacity="0.7" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
@@ -20,8 +20,8 @@
 
         <TabControl Grid.Row="1">
             <TabItem Header="İndirme Durumu">
-                <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="8">
-                    <Grid Grid.Row="0" ColumnDefinitions="130,*,120,*" RowDefinitions="24,24,24" Margin="0,0,0,10">
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="8">
+                    <Grid Grid.Row="0" ColumnDefinitions="120,*,115,*" RowDefinitions="24,24,24" Margin="0,0,0,10">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Durum:" Opacity="0.7"/>
                         <TextBlock x:Name="StatusValueText" Grid.Row="0" Grid.Column="1" Text="Bağlanıyor..." FontWeight="SemiBold"/>
                         <TextBlock Grid.Row="0" Grid.Column="2" Text="Devam Etme:" Opacity="0.7"/>
@@ -43,33 +43,76 @@
                         <controls:SegmentedProgressBar x:Name="SegmentMapBar" Height="22"/>
                     </StackPanel>
 
-                    <Grid Grid.Row="2" ColumnDefinitions="45,105,115,75,100,*" Margin="8,4">
-                        <TextBlock Grid.Column="0" Text="No" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="1" Text="İndirilen" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="2" Text="Boyut" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="3" Text="%" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="4" Text="Hız" FontWeight="SemiBold" Opacity="0.75"/>
-                        <TextBlock Grid.Column="5" Text="Durum" FontWeight="SemiBold" Opacity="0.75"/>
-                    </Grid>
+                    <!-- Connection Count Selector (editable when stopped/paused) -->
+                    <Border Grid.Row="2" Background="#162033" BorderBrush="#2A374C" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="Bağlantı Sayısı:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <Button x:Name="DecreaseConnBtn" Content=" - " Padding="8,3" Click="DecreaseConnBtn_Click"/>
+                                <ComboBox x:Name="ConnectionsCombo" Width="76" SelectionChanged="ConnectionsCombo_SelectionChanged"/>
+                                <Button x:Name="IncreaseConnBtn" Content=" + " Padding="8,3" Click="IncreaseConnBtn_Click"/>
+                                <TextBlock x:Name="ConnHintText" Text="Değiştirmek için önce Durdur'a basın" FontSize="11.5" Opacity="0.7" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="ActiveConnBadge" Grid.Column="1" Text="8 bağlantı" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
 
-                    <ListBox x:Name="SegmentsList" Grid.Row="3">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid ColumnDefinitions="45,105,115,75,100,*">
-                                    <TextBlock Grid.Column="0" Text="{Binding No}"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding DownloadedText}"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding TotalText}"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding ProgressText}"/>
-                                    <TextBlock Grid.Column="4" Text="{Binding SpeedText}"/>
-                                    <TextBlock Grid.Column="5" Text="{Binding StatusText}"/>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <!-- Gridded Segment Table Header -->
+                    <Border Grid.Row="3" Background="#162033" BorderBrush="#2A374C" BorderThickness="1,1,1,1">
+                        <Grid ColumnDefinitions="48,110,115,75,105,*">
+                            <Border Grid.Column="0" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="6,6">
+                                <TextBlock Text="No" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="1" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                <TextBlock Text="İndirilen" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="2" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                <TextBlock Text="Boyut" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="3" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                <TextBlock Text="%" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="4" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6">
+                                <TextBlock Text="Hız" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                            <Border Grid.Column="5" Padding="8,6">
+                                <TextBlock Text="Durum" FontWeight="SemiBold" Opacity="0.85"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="4" BorderBrush="#2A374C" BorderThickness="1,0,1,1">
+                        <ListBox x:Name="SegmentsList" Classes="table-list">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="48,110,115,75,105,*">
+                                        <Border Grid.Column="0" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="6,5">
+                                            <TextBlock Text="{Binding No}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Column="1" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,5">
+                                            <TextBlock Text="{Binding DownloadedText}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Column="2" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,5">
+                                            <TextBlock Text="{Binding TotalText}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Column="3" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,5">
+                                            <TextBlock Text="{Binding ProgressText}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Column="4" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,5">
+                                            <TextBlock Text="{Binding SpeedText}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Grid.Column="5" Padding="8,5">
+                                            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Hız Sınırlayıcı">
+            <TabItem Header="Hız Sınırı">
                 <StackPanel Margin="16" Spacing="12">
                     <CheckBox x:Name="EnableSpeedLimitCheck" Content="Bu indirme için hız sınırı uygula"/>
                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -80,7 +123,7 @@
                 </StackPanel>
             </TabItem>
 
-            <TabItem Header="Tamamlanma Seçenekleri">
+            <TabItem Header="Bitiş İşlemi">
                 <StackPanel Margin="16" Spacing="10">
                     <CheckBox x:Name="AutoCloseCheck" Content="İndirme bitince pencereyi otomatik kapat"/>
                     <TextBlock Text="Tamamlanınca yapılacak işlem:" Opacity="0.75"/>
@@ -101,7 +144,8 @@
                 <Button x:Name="OpenFileBtn" Content="Dosyayı Aç" IsVisible="False" Background="#0EA5E9" Foreground="White" Click="OpenFileBtn_Click"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button x:Name="PauseResumeBtn" Content="Duraklat" Click="PauseResumeBtn_Click"/>
+                <Button x:Name="StartBtn" Content="Başlat" Width="90" Background="#0EA5E9" Foreground="White" FontWeight="SemiBold" Click="StartBtn_Click"/>
+                <Button x:Name="StopBtn" Content="Durdur" Width="90" Click="StopBtn_Click"/>
                 <Button Content="Arka Plana Gizle" Click="HideBtn_Click"/>
             </StackPanel>
         </Grid>

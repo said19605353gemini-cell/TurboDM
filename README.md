@@ -43,18 +43,18 @@ TurboDM/
 
 ---
 
-### Hazır Sürüm (Son Kullanıcı İçin — v1.1.0)
+### Hazır Sürüm (Son Kullanıcı İçin — v1.2.0)
 
 #### Windows (`TurboDM-Windows.zip`)
 1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `TurboDM-Windows.zip` dosyasını indirip bir klasöre çıkarın.
 2. `TurboDM.exe` dosyasını çalıştırın.
 3. Uygulama içinde **Tarayıcı Eklentisi** butonuna tıklayarak Chrome/Edge kurulum sihirbazını izleyin (`TarayiciEklentisi` klasörünü seçin veya sürükleyip bırakın).
 
-#### Debian / Ubuntu Linux (`turbodm_1.1.0_amd64.deb`)
-1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `turbodm_1.1.0_amd64.deb` dosyasını indirin.
+#### Debian / Ubuntu Linux (`turbodm_1.2.0_amd64.deb`)
+1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `turbodm_1.2.0_amd64.deb` dosyasını indirin.
 2. Terminalden kurun:
    ```bash
-   sudo apt install ./turbodm_1.1.0_amd64.deb
+   sudo apt install ./turbodm_1.2.0_amd64.deb
    ```
 3. Uygulama menüsünden **TurboDM**'yi açın veya terminalden `turbodm` yazın.
    - Eklenti dosyaları `/usr/share/turbodm/TarayiciEklentisi` yoluna kurulur (**Tarayıcı Eklentisi** sihirbazı otomatik açar).

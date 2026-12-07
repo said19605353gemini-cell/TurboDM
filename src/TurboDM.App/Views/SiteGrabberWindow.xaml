@@ -43,11 +43,12 @@
 
         <!-- Results DataGrid -->
         <DataGrid x:Name="LinksGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
-                  HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                  HeadersVisibility="Column" GridLinesVisibility="All"
                   Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}"
                   RowBackground="{DynamicResource BgSurface}" AlternatingRowBackground="{DynamicResource GridRowAlt}"
                   BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1"
-                  HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}" Margin="0,0,0,10">
+                  HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}"
+                  VerticalGridLinesBrush="{DynamicResource BorderBrushSubtle}" Margin="0,0,0,10">
             <DataGrid.Columns>
                 <DataGridCheckBoxColumn Header="Seç" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="46"/>
                 <DataGridTextColumn Header="Dosya Adı" Binding="{Binding FileName}" IsReadOnly="True" Width="220"/>

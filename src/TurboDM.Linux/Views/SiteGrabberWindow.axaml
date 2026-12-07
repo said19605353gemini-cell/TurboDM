@@ -32,29 +32,45 @@
             <CheckBox x:Name="ProbeSizesCheck" Content="Boyutları sorgula" IsChecked="False"/>
         </WrapPanel>
 
-        <Grid Grid.Row="2" ColumnDefinitions="45,210,70,90,65,*" Margin="8,4">
-            <TextBlock Grid.Column="0" Text="Seç" FontWeight="SemiBold" Opacity="0.75"/>
-            <TextBlock Grid.Column="1" Text="Dosya Adı" FontWeight="SemiBold" Opacity="0.75"/>
-            <TextBlock Grid.Column="2" Text="Tür" FontWeight="SemiBold" Opacity="0.75"/>
-            <TextBlock Grid.Column="3" Text="Boyut" FontWeight="SemiBold" Opacity="0.75"/>
-            <TextBlock Grid.Column="4" Text="Etiket" FontWeight="SemiBold" Opacity="0.75"/>
-            <TextBlock Grid.Column="5" Text="URL" FontWeight="SemiBold" Opacity="0.75"/>
-        </Grid>
+        <Border Grid.Row="2" Background="#162033" BorderBrush="#2A374C" BorderThickness="1">
+            <Grid ColumnDefinitions="48,210,70,90,65,*">
+                <Border Grid.Column="0" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6"><TextBlock Text="Seç" FontWeight="SemiBold" Opacity="0.85"/></Border>
+                <Border Grid.Column="1" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6"><TextBlock Text="Dosya Adı" FontWeight="SemiBold" Opacity="0.85"/></Border>
+                <Border Grid.Column="2" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6"><TextBlock Text="Tür" FontWeight="SemiBold" Opacity="0.85"/></Border>
+                <Border Grid.Column="3" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6"><TextBlock Text="Boyut" FontWeight="SemiBold" Opacity="0.85"/></Border>
+                <Border Grid.Column="4" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,6"><TextBlock Text="Etiket" FontWeight="SemiBold" Opacity="0.85"/></Border>
+                <Border Grid.Column="5" Padding="8,6"><TextBlock Text="URL" FontWeight="SemiBold" Opacity="0.85"/></Border>
+            </Grid>
+        </Border>
 
-        <ListBox x:Name="LinksList" Grid.Row="3" Margin="0,0,0,10">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid ColumnDefinitions="45,210,70,90,65,*">
-                        <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
-                        <TextBlock Grid.Column="1" Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Grid.Column="2" Text="{Binding Extension}" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="3" Text="{Binding SizeText}" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="4" Text="{Binding SourceTag}" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="5" Text="{Binding Url}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <Border Grid.Row="3" BorderBrush="#2A374C" BorderThickness="1,0,1,1" Margin="0,0,0,10">
+            <ListBox x:Name="LinksList" Classes="table-list">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="48,210,70,90,65,*">
+                            <Border Grid.Column="0" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,4">
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" HorizontalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Column="1" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,4">
+                                <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </Border>
+                            <Border Grid.Column="2" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,4">
+                                <TextBlock Text="{Binding Extension}" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Column="3" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,4">
+                                <TextBlock Text="{Binding SizeText}" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Column="4" BorderBrush="#2A374C" BorderThickness="0,0,1,0" Padding="8,4">
+                                <TextBlock Text="{Binding SourceTag}" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border Grid.Column="5" Padding="8,4">
+                                <TextBlock Text="{Binding Url}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
 
         <Grid Grid.Row="4">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="8">

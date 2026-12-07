@@ -54,7 +54,11 @@ public sealed class DownloadRowViewModel : INotifyPropertyChanged
 
     public string ConnectionsText => Model.IsHlsStream
         ? $"{Model.MaxConnections} (HLS)"
-        : $"{Model.Segments.Count(s => s.Status == SegmentStatus.Downloading)}/{Math.Max(1, Model.Segments.Count)}";
+        : (Model.Status is DownloadStatus.Downloading or DownloadStatus.Probing
+            ? $"{Model.Segments.Count(s => s.Status == SegmentStatus.Downloading)}/{Math.Max(Model.MaxConnections, Model.Segments.Count)}"
+            : (Model.Status is DownloadStatus.Paused or DownloadStatus.Queued or DownloadStatus.Error
+                ? $"0/{Model.MaxConnections}"
+                : $"0/{Math.Max(1, Model.Segments.Count)}"));
 
     public string AddedDateText => Model.CreatedAt.ToString("dd.MM.yyyy HH:mm");
     public string Description => Model.Description ?? string.Empty;
