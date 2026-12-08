@@ -81,7 +81,9 @@ public partial class DownloadProgressWindow : Window
 
         StatusValueText.Text = _item.Status == DownloadStatus.Error && !string.IsNullOrWhiteSpace(_item.ErrorMessage)
             ? $"{LocalizationService.StatusName(_item.Status)}: {_item.ErrorMessage}"
-            : LocalizationService.StatusName(_item.Status);
+            : (!string.IsNullOrWhiteSpace(_item.TransientStatusDetail) && _item.Status is DownloadStatus.Probing or DownloadStatus.Merging or DownloadStatus.Downloading
+                ? _item.TransientStatusDetail
+                : LocalizationService.StatusName(_item.Status));
         ResumableValueText.Text = _item.IsResumable ? "Evet" : "Hayır";
         TotalSizeValueText.Text = _item.TotalBytes >= 0 ? CategoryClassifier.FormatBytes(_item.TotalBytes) : "Bilinmiyor";
         DownloadedValueText.Text = _item.IsHlsStream && _item.HlsTotalSegments > 0

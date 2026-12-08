@@ -16,129 +16,80 @@ public sealed partial class VideoSiteDownloadEngine
         CancellationToken ct)
     {
         item.ErrorMessage = null;
+        item.TransientStatusDetail = "Video hazırlanıyor...";
         item.Status = DownloadStatus.Probing;
         onProgress?.Invoke(item);
 
-        var psi = VideoSiteService.CreateYtDlpProcessStartInfo(settings);
-        if (psi is null)
+        var probePsi = VideoSiteService.CreateYtDlpProcessStartInfo(settings);
+        if (probePsi is null)
         {
+            item.TransientStatusDetail = null;
             item.Status = DownloadStatus.Error;
             item.ErrorMessage = "Video motoru (yt-dlp) bulunamadı. Ayarlar veya Ekle penceresinden tek tıkla kurabilirsiniz.";
             onProgress?.Invoke(item);
             return;
         }
 
-        var ffmpeg = VideoSiteService.FindFfmpegExecutable(settings);
+        bool isBatchShim = probePsi.FileName.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) ||
+                           probePsi.FileName.EndsWith(".bat", StringComparison.OrdinalIgnoreCase);
 
-        bool needsFfmpeg = item.AudioOnly ||
-                           item.SelectedFormatSelector == "__AUDIO_MP3__" ||
+        var ffmpeg = VideoSiteService.FindFfmpegExecutable(settings);
+        bool isMp3 = item.AudioOnly || item.SelectedFormatSelector == "__AUDIO_MP3__";
+        bool needsFfmpeg = isMp3 ||
                            (item.SelectedFormatSelector?.Contains('+') == true) ||
                            string.IsNullOrWhiteSpace(item.SelectedFormatSelector);
 
-        // If user selected MP3 or HD merged format (e.g. 720p/1080p) and ffmpeg is missing, auto-install ffmpeg cleanly
-        if (string.IsNullOrWhiteSpace(ffmpeg) && needsFfmpeg &&
-            !psi.FileName.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) &&
-            !psi.FileName.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
+        string? ffmpegInstallError = null;
+        if (string.IsNullOrWhiteSpace(ffmpeg) && needsFfmpeg && !isBatchShim)
         {
             try
             {
-                item.Description = string.IsNullOrWhiteSpace(item.Description) ? "Video dönüştürücü hazırlanıyor..." : item.Description;
+                item.TransientStatusDetail = "Video dönüştürücü (FFmpeg) indiriliyor...";
                 onProgress?.Invoke(item);
-                ffmpeg = await new VideoSiteService().InstallFfmpegAsync(settings, null, ct).ConfigureAwait(false);
+                var ffProgress = new Progress<double>(pct =>
+                {
+                    item.TransientStatusDetail = $"Video dönüştürücü kuruluyor: %{pct:0}";
+                    onProgress?.Invoke(item);
+                });
+                ffmpeg = await new VideoSiteService().InstallFfmpegAsync(settings, ffProgress, ct).ConfigureAwait(false);
             }
-            catch
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                // Continue gracefully: for single-file streams like 360p yt-dlp still works without ffmpeg
+                item.TransientStatusDetail = null;
+                item.Status = DownloadStatus.Paused;
+                item.SpeedBytesPerSec = 0;
+                onProgress?.Invoke(item);
+                return;
+            }
+            catch (Exception ex)
+            {
+                ffmpegInstallError = ex.Message;
             }
         }
 
+        item.TransientStatusDetail = null;
         var workDir = Path.Combine(settings.TempDirectory, $"yt_{item.Id}");
         Directory.CreateDirectory(workDir);
         Directory.CreateDirectory(item.SaveDirectory);
 
-        var baseTitle = Path.GetFileNameWithoutExtension(item.FileName);
-        if (string.IsNullOrWhiteSpace(baseTitle) || baseTitle.Equals("download", StringComparison.OrdinalIgnoreCase))
-            baseTitle = "video";
-        baseTitle = CategoryClassifier.SanitizeFileName(baseTitle);
-
-        var outTemplate = Path.Combine(workDir, $"{baseTitle}.%(ext)s");
-
-        psi.ArgumentList.Add("--newline");
-        psi.ArgumentList.Add("--progress");
-        psi.ArgumentList.Add("--no-playlist");
-        psi.ArgumentList.Add("--continue");
-        psi.ArgumentList.Add("--no-warnings");
-        psi.ArgumentList.Add("--no-check-certificates");
-        psi.ArgumentList.Add("--concurrent-fragments");
-        psi.ArgumentList.Add(Math.Clamp(item.MaxConnections, 1, 16).ToString(CultureInfo.InvariantCulture));
-        psi.ArgumentList.Add("-o");
-        psi.ArgumentList.Add(outTemplate);
-
-        if (!string.IsNullOrWhiteSpace(ffmpeg))
+        bool genericName = IsGenericVideoFileName(item.FileName);
+        string outTemplate;
+        if (genericName && !isBatchShim)
         {
-            psi.ArgumentList.Add("--ffmpeg-location");
-            psi.ArgumentList.Add(Path.GetDirectoryName(ffmpeg)!);
-        }
-
-        long effectiveLimit = DetermineEffectiveRateLimit(itemThrottler.BytesPerSecond, globalThrottler.BytesPerSecond);
-        if (effectiveLimit > 0)
-        {
-            psi.ArgumentList.Add("--limit-rate");
-            psi.ArgumentList.Add($"{Math.Max(1024, effectiveLimit)}");
-        }
-
-        var ua = !string.IsNullOrWhiteSpace(item.UserAgent) ? item.UserAgent : settings.CustomUserAgent;
-        if (!string.IsNullOrWhiteSpace(ua))
-        {
-            psi.ArgumentList.Add("--user-agent");
-            psi.ArgumentList.Add(ua);
-        }
-        if (!string.IsNullOrWhiteSpace(item.Referer))
-        {
-            psi.ArgumentList.Add("--referer");
-            psi.ArgumentList.Add(item.Referer);
-        }
-        if (!string.IsNullOrWhiteSpace(item.CookieHeader))
-        {
-            psi.ArgumentList.Add("--add-header");
-            psi.ArgumentList.Add($"Cookie:{item.CookieHeader}");
-        }
-
-        if (item.AudioOnly || item.SelectedFormatSelector == "__AUDIO_MP3__")
-        {
-            if (!string.IsNullOrWhiteSpace(ffmpeg))
-            {
-                psi.ArgumentList.Add("-f");
-                psi.ArgumentList.Add("bestaudio/best");
-                psi.ArgumentList.Add("-x");
-                psi.ArgumentList.Add("--audio-format");
-                psi.ArgumentList.Add("mp3");
-                psi.ArgumentList.Add("--audio-quality");
-                psi.ArgumentList.Add("0");
-            }
-            else
-            {
-                psi.ArgumentList.Add("-f");
-                psi.ArgumentList.Add("bestaudio[ext=m4a]/bestaudio");
-            }
+            outTemplate = Path.Combine(workDir, "%(title).120B.%(ext)s");
         }
         else
         {
-            var fmt = !string.IsNullOrWhiteSpace(item.SelectedFormatSelector)
-                ? item.SelectedFormatSelector
-                : (!string.IsNullOrWhiteSpace(ffmpeg)
-                    ? "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
-                    : "best[ext=mp4]/best");
-            psi.ArgumentList.Add("-f");
-            psi.ArgumentList.Add(fmt);
-            if (!string.IsNullOrWhiteSpace(ffmpeg))
-            {
-                psi.ArgumentList.Add("--merge-output-format");
-                psi.ArgumentList.Add("mp4");
-            }
+            var baseTitle = Path.GetFileNameWithoutExtension(item.FileName);
+            if (string.IsNullOrWhiteSpace(baseTitle))
+                baseTitle = "video";
+            baseTitle = CategoryClassifier.SanitizeFileName(baseTitle);
+            outTemplate = Path.Combine(workDir, $"{baseTitle}.%(ext)s");
         }
 
-        psi.ArgumentList.Add(item.EffectiveUrl);
+        long effectiveLimit = DetermineEffectiveRateLimit(itemThrottler.BytesPerSecond, globalThrottler.BytesPerSecond);
+        var jsRuntime = VideoSiteService.FindJsRuntimeSpec();
+        bool tryAuthFirst = VideoSiteService.ShouldSendCookiesFirst(item.EffectiveUrl, item.CookieHeader, jsRuntime);
 
         item.IsResumable = true;
         item.Status = DownloadStatus.Downloading;
@@ -146,33 +97,24 @@ public sealed partial class VideoSiteDownloadEngine
             item.Segments.Add(new SegmentInfo { Index = 0, StartByte = 0, EndByte = 999, Status = SegmentStatus.Downloading });
         onProgress?.Invoke(item);
 
-        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp başlatılamadı.");
-        using var reg = ct.Register(() =>
-        {
-            try { proc.Kill(entireProcessTree: true); } catch { }
-        });
+        var (exitCode, errLines) = await ExecuteDownloadOnceAsync(
+            item, settings, outTemplate, ffmpeg, jsRuntime, effectiveLimit,
+            includeAuthHeaders: tryAuthFirst, isBatchShim, onProgress, ct).ConfigureAwait(false);
 
-        var errLines = new List<string>();
-        var errTask = Task.Run(async () =>
+        if (!ct.IsCancellationRequested && exitCode != 0)
         {
-            string? l;
-            while ((l = await proc.StandardError.ReadLineAsync().ConfigureAwait(false)) is not null)
+            bool fallbackAuth = !tryAuthFirst && (!string.IsNullOrWhiteSpace(item.CookieHeader) || !string.IsNullOrWhiteSpace(item.Referer));
+            if (tryAuthFirst || fallbackAuth)
             {
-                if (!string.IsNullOrWhiteSpace(l))
-                    errLines.Add(l);
-            }
-        });
-
-        string? line;
-        while ((line = await proc.StandardOutput.ReadLineAsync().ConfigureAwait(false)) is not null)
-        {
-            if (ct.IsCancellationRequested) break;
-            if (ParseProgressLine(line, item))
+                item.TransientStatusDetail = fallbackAuth ? "Kimlik bilgileriyle yeniden deneniyor..." : "Alternatif modda yeniden deneniyor...";
                 onProgress?.Invoke(item);
+                (exitCode, errLines) = await ExecuteDownloadOnceAsync(
+                    item, settings, outTemplate, ffmpeg, jsRuntime, effectiveLimit,
+                    includeAuthHeaders: fallbackAuth, isBatchShim, onProgress, ct).ConfigureAwait(false);
+            }
         }
 
-        await proc.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-        try { await errTask.ConfigureAwait(false); } catch { }
+        item.TransientStatusDetail = null;
 
         if (ct.IsCancellationRequested)
         {
@@ -183,12 +125,15 @@ public sealed partial class VideoSiteDownloadEngine
             return;
         }
 
-        if (proc.ExitCode != 0)
+        if (exitCode != 0)
         {
             item.Status = DownloadStatus.Error;
             item.SpeedBytesPerSec = 0;
             if (item.Segments.Count > 0) item.Segments[0].Status = SegmentStatus.Error;
-            item.ErrorMessage = errLines.LastOrDefault() ?? $"yt-dlp hata kodu: {proc.ExitCode}";
+            var rawErr = errLines.LastOrDefault() ?? $"yt-dlp hata kodu: {exitCode}";
+            item.ErrorMessage = !string.IsNullOrWhiteSpace(ffmpegInstallError) && string.IsNullOrWhiteSpace(ffmpeg)
+                ? $"{rawErr} (FFmpeg kurulamadı: {ffmpegInstallError})"
+                : rawErr;
             onProgress?.Invoke(item);
             return;
         }
@@ -209,7 +154,13 @@ public sealed partial class VideoSiteDownloadEngine
         }
 
         var producedExt = Path.GetExtension(producedFile);
-        var desiredName = Path.GetFileNameWithoutExtension(item.FileName) + producedExt;
+        var resolvedBase = genericName
+            ? CategoryClassifier.SanitizeFileName(Path.GetFileNameWithoutExtension(producedFile))
+            : CategoryClassifier.SanitizeFileName(Path.GetFileNameWithoutExtension(item.FileName));
+        if (string.IsNullOrWhiteSpace(resolvedBase))
+            resolvedBase = "video";
+
+        var desiredName = resolvedBase + producedExt;
         var finalDest = CategoryClassifier.ResolveUniquePath(item.SaveDirectory, desiredName, settings.DuplicateRule);
         item.FileName = Path.GetFileName(finalDest);
         item.Category = CategoryClassifier.Classify(item.FileName);
@@ -244,6 +195,152 @@ public sealed partial class VideoSiteDownloadEngine
         onProgress?.Invoke(item);
     }
 
+    private static async Task<(int ExitCode, List<string> ErrLines)> ExecuteDownloadOnceAsync(
+        DownloadItem item,
+        AppSettings settings,
+        string outTemplate,
+        string? ffmpeg,
+        string? jsRuntime,
+        long effectiveLimit,
+        bool includeAuthHeaders,
+        bool isBatchShim,
+        Action<DownloadItem>? onProgress,
+        CancellationToken ct)
+    {
+        var psi = VideoSiteService.CreateYtDlpProcessStartInfo(settings)
+            ?? throw new InvalidOperationException("yt-dlp başlatılamadı.");
+
+        psi.ArgumentList.Add("--newline");
+        psi.ArgumentList.Add("--progress");
+        psi.ArgumentList.Add("--no-playlist");
+        psi.ArgumentList.Add("--continue");
+        psi.ArgumentList.Add("--no-warnings");
+        psi.ArgumentList.Add("--no-check-certificates");
+        psi.ArgumentList.Add("--concurrent-fragments");
+        psi.ArgumentList.Add(Math.Clamp(item.MaxConnections, 1, 16).ToString(CultureInfo.InvariantCulture));
+        psi.ArgumentList.Add("-o");
+        psi.ArgumentList.Add(outTemplate);
+
+        bool hasFfmpeg = !string.IsNullOrWhiteSpace(ffmpeg);
+        if (hasFfmpeg)
+        {
+            psi.ArgumentList.Add("--ffmpeg-location");
+            psi.ArgumentList.Add(Path.GetDirectoryName(ffmpeg!)!);
+        }
+
+        if (effectiveLimit > 0)
+        {
+            psi.ArgumentList.Add("--limit-rate");
+            psi.ArgumentList.Add($"{Math.Max(1024, effectiveLimit)}");
+        }
+
+        VideoSiteService.AppendCommonYtDlpNetworkArgs(
+            psi, settings, jsRuntime, item.UserAgent, item.Referer, item.CookieHeader, includeAuthHeaders);
+
+        if (item.AudioOnly || item.SelectedFormatSelector == "__AUDIO_MP3__")
+        {
+            if (hasFfmpeg && (item.SelectedFormatSelector == "__AUDIO_MP3__" || item.SelectedFormatSelector is null))
+            {
+                psi.ArgumentList.Add("-f");
+                psi.ArgumentList.Add("bestaudio/best");
+                psi.ArgumentList.Add("-x");
+                psi.ArgumentList.Add("--audio-format");
+                psi.ArgumentList.Add("mp3");
+                psi.ArgumentList.Add("--audio-quality");
+                psi.ArgumentList.Add("0");
+            }
+            else
+            {
+                psi.ArgumentList.Add("-f");
+                psi.ArgumentList.Add(AdaptFormatSelector(item.SelectedFormatSelector, audioOnly: true, hasFfmpeg));
+            }
+        }
+        else
+        {
+            var fmt = AdaptFormatSelector(item.SelectedFormatSelector, audioOnly: false, hasFfmpeg);
+            psi.ArgumentList.Add("-f");
+            psi.ArgumentList.Add(fmt);
+            if (hasFfmpeg)
+            {
+                psi.ArgumentList.Add("--merge-output-format");
+                psi.ArgumentList.Add("mp4");
+            }
+        }
+
+        psi.ArgumentList.Add(item.EffectiveUrl);
+
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp başlatılamadı.");
+        using var reg = ct.Register(() =>
+        {
+            try { proc.Kill(entireProcessTree: true); } catch { }
+        });
+
+        var errLines = new List<string>();
+        var errTask = Task.Run(async () =>
+        {
+            string? l;
+            while ((l = await proc.StandardError.ReadLineAsync().ConfigureAwait(false)) is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(l))
+                    errLines.Add(l);
+            }
+        });
+
+        string? line;
+        while ((line = await proc.StandardOutput.ReadLineAsync().ConfigureAwait(false)) is not null)
+        {
+            if (ct.IsCancellationRequested) break;
+            if (ParseProgressLine(line, item))
+                onProgress?.Invoke(item);
+        }
+
+        await proc.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+        try { await errTask.ConfigureAwait(false); } catch { }
+        return (proc.ExitCode, errLines);
+    }
+
+    public static bool IsGenericVideoFileName(string? fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(stem)) return true;
+        return stem.Equals("watch", StringComparison.OrdinalIgnoreCase)
+            || stem.Equals("video", StringComparison.OrdinalIgnoreCase)
+            || stem.Equals("download", StringComparison.OrdinalIgnoreCase)
+            || stem.Equals("shorts", StringComparison.OrdinalIgnoreCase)
+            || stem.Equals("embed", StringComparison.OrdinalIgnoreCase)
+            || stem.Equals("index", StringComparison.OrdinalIgnoreCase)
+            || stem.Equals("playlist", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string AdaptFormatSelector(string? rawSelector, bool audioOnly, bool hasFfmpeg)
+    {
+        if (audioOnly || rawSelector == "__AUDIO_MP3__")
+        {
+            if (!string.IsNullOrWhiteSpace(rawSelector) && rawSelector != "__AUDIO_MP3__")
+                return rawSelector;
+            return "bestaudio[ext=m4a]/bestaudio/best";
+        }
+
+        if (hasFfmpeg)
+        {
+            return !string.IsNullOrWhiteSpace(rawSelector)
+                ? rawSelector
+                : "bestvideo[vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best";
+        }
+
+        if (!string.IsNullOrWhiteSpace(rawSelector) && !rawSelector.Contains('+'))
+            return rawSelector;
+
+        var hMatch = HeightConstraintRegex().Match(rawSelector ?? string.Empty);
+        if (hMatch.Success)
+        {
+            var h = hMatch.Groups[1].Value;
+            return $"best[height<={h}][ext=mp4]/best[height<={h}]/best[ext=mp4]/best";
+        }
+
+        return "best[ext=mp4]/best";
+    }
+
     public static bool ParseProgressLine(string line, DownloadItem item)
     {
         if (string.IsNullOrWhiteSpace(line))
@@ -253,6 +350,7 @@ public sealed partial class VideoSiteDownloadEngine
             line.Contains("[ExtractAudio]", StringComparison.OrdinalIgnoreCase))
         {
             item.Status = DownloadStatus.Merging;
+            item.TransientStatusDetail = "Ses ve video birleştiriliyor...";
             item.SpeedBytesPerSec = 0;
             return true;
         }
@@ -277,6 +375,7 @@ public sealed partial class VideoSiteDownloadEngine
             if (speed >= 0) item.SpeedBytesPerSec = speed;
         }
 
+        item.TransientStatusDetail = null;
         item.Status = DownloadStatus.Downloading;
         if (item.Segments.Count > 0 && item.TotalBytes > 0)
         {
@@ -313,6 +412,9 @@ public sealed partial class VideoSiteDownloadEngine
         if (a > 0 && b > 0) return Math.Min(a, b);
         return Math.Max(a, b);
     }
+
+    [GeneratedRegex(@"\[height<=(\d+)\]", RegexOptions.IgnoreCase)]
+    private static partial Regex HeightConstraintRegex();
 
     [GeneratedRegex(@"\[download\]\s+(?<pct>\d+(?:\.\d+)?)%\s+of\s+~?\s*(?<size>\d+(?:\.\d+)?)(?<sizeUnit>[KMG]?i?B)(?:\s+at\s+(?<speed>\d+(?:\.\d+)?)(?<speedUnit>[KMG]?i?B)/s)?", RegexOptions.IgnoreCase)]
     private static partial Regex YtDlpProgressRegex();

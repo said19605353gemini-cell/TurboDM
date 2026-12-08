@@ -653,6 +653,34 @@ await RunTestAsync("11. Pause download, raise connections from 4 to 16, and resu
     Assert(item.Sha256 == payloadLargeHash, "SHA-256 mismatch after connection boost resume!");
 });
 
+await RunTestAsync("12. Video cookie/JS-runtime safety, generic title detection, and FFmpeg-free selector adaptation", async () =>
+{
+    Assert(!VideoSiteService.ShouldSendCookiesFirst("https://www.youtube.com/watch?v=Y2fM3Zhnuho", "SID=abc", jsRuntimeSpec: null),
+        "YouTube without JS runtime must NOT send Cookie on first attempt");
+    Assert(VideoSiteService.ShouldSendCookiesFirst("https://www.youtube.com/watch?v=Y2fM3Zhnuho", "SID=abc", jsRuntimeSpec: "node:node.exe"),
+        "YouTube with JS runtime may try Cookie on first attempt");
+    Assert(VideoSiteService.ShouldSendCookiesFirst("https://vimeo.com/12345", "SID=abc", jsRuntimeSpec: null),
+        "Non-YouTube sites keep Cookie");
+
+    Assert(VideoSiteDownloadEngine.IsGenericVideoFileName("watch"), "watch should be detected as generic filename");
+    Assert(VideoSiteDownloadEngine.IsGenericVideoFileName("watch.mp4"), "watch.mp4 should be detected as generic filename");
+    Assert(!VideoSiteDownloadEngine.IsGenericVideoFileName("Rimuru AMV.mp4"), "Real title should not be marked generic");
+
+    var adaptedNoFf = VideoSiteDownloadEngine.AdaptFormatSelector(
+        "bestvideo[height<=720][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]",
+        audioOnly: false,
+        hasFfmpeg: false);
+    Assert(!adaptedNoFf.Contains('+') && adaptedNoFf.Contains("[height<=720]"), $"Unexpected no-ffmpeg selector: {adaptedNoFf}");
+
+    var adaptedWithFf = VideoSiteDownloadEngine.AdaptFormatSelector(
+        "bestvideo[height<=720][vcodec^=avc1]+bestaudio[ext=m4a]",
+        audioOnly: false,
+        hasFfmpeg: true);
+    Assert(adaptedWithFf.Contains('+'), $"Expected merge selector when FFmpeg present, got {adaptedWithFf}");
+
+    await Task.CompletedTask;
+});
+
 await serverCts.CancelAsync();
 server.Stop();
 try { await serverTask; } catch { }

@@ -54,6 +54,9 @@ public sealed class DownloadItem
     public double SpeedBytesPerSec { get; set; }
 
     [JsonIgnore]
+    public string? TransientStatusDetail { get; set; }
+
+    [JsonIgnore]
     public double? EtaSeconds => SpeedBytesPerSec > 1 && TotalBytes > 0 && DownloadedBytes < TotalBytes
         ? (TotalBytes - DownloadedBytes) / SpeedBytesPerSec
         : null;

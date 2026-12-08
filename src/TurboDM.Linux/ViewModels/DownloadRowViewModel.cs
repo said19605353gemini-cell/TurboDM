@@ -33,7 +33,9 @@ public sealed class DownloadRowViewModel : INotifyPropertyChanged
 
     public string StatusText => Model.Status == DownloadStatus.Error && !string.IsNullOrWhiteSpace(Model.ErrorMessage)
         ? $"{LocalizationService.StatusName(Model.Status)}: {Model.ErrorMessage}"
-        : LocalizationService.StatusName(Model.Status);
+        : (!string.IsNullOrWhiteSpace(Model.TransientStatusDetail) && Model.Status is DownloadStatus.Probing or DownloadStatus.Merging or DownloadStatus.Downloading
+            ? Model.TransientStatusDetail
+            : LocalizationService.StatusName(Model.Status));
 
     public double ProgressPercent => Model.ProgressPercent;
 

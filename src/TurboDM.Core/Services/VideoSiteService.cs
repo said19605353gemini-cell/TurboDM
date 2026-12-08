@@ -23,6 +23,68 @@ public sealed partial class VideoSiteService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "TurboDM", "Tools");
 
+    public static bool IsYouTubeUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return false;
+
+        var host = uri.Host.ToLowerInvariant();
+        if (host.StartsWith("www.")) host = host[4..];
+        if (host.StartsWith("m.")) host = host[2..];
+
+        return host is "youtube.com" or "youtu.be" or "music.youtube.com" or "youtube-nocookie.com";
+    }
+
+    public static string? FindJsRuntimeSpec()
+    {
+        string[] runtimes = OperatingSystem.IsWindows()
+            ? ["deno:deno.exe", "node:node.exe", "bun:bun.exe", "quickjs:qjs.exe"]
+            : ["deno:deno", "node:node", "bun:bun", "quickjs:qjs"];
+
+        foreach (var entry in runtimes)
+        {
+            var sep = entry.IndexOf(':');
+            var name = entry[..sep];
+            var exe = entry[(sep + 1)..];
+            var found = ResolveExecutable(null, exe, exe.Replace(".exe", ""), verifyPeHeader: false);
+            if (!string.IsNullOrWhiteSpace(found))
+                return $"{name}:{found}";
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            string[] commonPaths =
+            [
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".deno", "bin", "deno.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "nodejs", "node.exe"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "nodejs", "node.exe")
+            ];
+            foreach (var p in commonPaths)
+            {
+                if (File.Exists(p))
+                    return (p.EndsWith("deno.exe", StringComparison.OrdinalIgnoreCase) ? "deno:" : "node:") + p;
+            }
+        }
+        else
+        {
+            string[] commonUnix =
+            [
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".deno", "bin", "deno"),
+                "/usr/local/bin/deno",
+                "/usr/bin/node",
+                "/usr/local/bin/node",
+                "/usr/bin/nodejs"
+            ];
+            foreach (var p in commonUnix)
+            {
+                if (File.Exists(p))
+                    return (Path.GetFileName(p).StartsWith("deno", StringComparison.OrdinalIgnoreCase) ? "deno:" : "node:") + p;
+            }
+        }
+
+        return null;
+    }
+
     public static bool IsKnownVideoSiteUrl(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -282,7 +344,13 @@ public sealed partial class VideoSiteService
             throw new PlatformNotSupportedException("Linux/Debian üzerinde FFmpeg kurmak için terminalden 'sudo apt install ffmpeg' komutunu çalıştırın.");
 
         Directory.CreateDirectory(ToolsDirectory);
-        var zipPath = Path.Combine(ToolsDirectory, "ffmpeg_download.zip.tmp");
+        // Clean up any abandoned zero-byte temp archives from previous interrupted installs
+        foreach (var stale in Directory.GetFiles(ToolsDirectory, "ffmpeg*.zip.tmp"))
+        {
+            try { File.Delete(stale); } catch { }
+        }
+
+        var zipPath = Path.Combine(ToolsDirectory, $"ffmpeg_{Guid.NewGuid():N}.zip.tmp");
         var targetFfmpeg = Path.Combine(ToolsDirectory, "ffmpeg.exe");
         var targetFfprobe = Path.Combine(ToolsDirectory, "ffprobe.exe");
 
@@ -523,7 +591,7 @@ public sealed partial class VideoSiteService
 
         formats.Add(new VideoFormatInfo
         {
-            FormatSelector = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best",
+            FormatSelector = "bestvideo[vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best",
             Extension = "mp4",
             Resolution = "Auto",
             EstimatedBytes = bestSingleOrMergedSize,
@@ -560,10 +628,8 @@ public sealed partial class VideoSiteService
             };
             string sizeStr = est > 0 ? $" (~{CategoryClassifier.FormatBytes(est)})" : "";
 
-            // Prefer single muxed file if one exists (e.g. 360p itag 18) when ffmpeg isn't installed, otherwise merge bestvideo+bestaudio
-            string selector = bestForH.HasAudio && !hasFfmpeg
-                ? $"best[height<={h}][ext=mp4]/best[height<={h}]"
-                : $"bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={h}]+bestaudio/best[height<={h}]";
+            // Always preserve merge selector so HD works seamlessly once FFmpeg is available
+            string selector = $"bestvideo[height<={h}][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<={h}]+bestaudio/best[height<={h}]/best";
 
             formats.Add(new VideoFormatInfo
             {
@@ -605,46 +671,109 @@ public sealed partial class VideoSiteService
 
     public static List<VideoFormatInfo> CreateStandardPresets() =>
     [
-        new() { FormatSelector = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best", Extension = "mp4", Resolution = "Auto", RequiresFfmpeg = true, DisplayName = "En İyi Kalite (Otomatik MP4)" },
-        new() { FormatSelector = "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]", Extension = "mp4", Resolution = "1080p", Height = 1080, RequiresFfmpeg = true, DisplayName = "1080p Full HD MP4" },
-        new() { FormatSelector = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]", Extension = "mp4", Resolution = "720p", Height = 720, RequiresFfmpeg = true, DisplayName = "720p HD MP4" },
-        new() { FormatSelector = "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=480]+bestaudio/best[height<=480]", Extension = "mp4", Resolution = "480p", Height = 480, RequiresFfmpeg = true, DisplayName = "480p MP4" },
-        new() { FormatSelector = "best[height<=360][ext=mp4]/bestvideo[height<=360]+bestaudio/best[height<=360]", Extension = "mp4", Resolution = "360p", Height = 360, DisplayName = "360p MP4" },
+        new() { FormatSelector = "bestvideo[vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best", Extension = "mp4", Resolution = "Auto", RequiresFfmpeg = true, DisplayName = "En İyi Kalite (Otomatik MP4)" },
+        new() { FormatSelector = "bestvideo[height<=1080][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best", Extension = "mp4", Resolution = "1080p", Height = 1080, RequiresFfmpeg = true, DisplayName = "1080p Full HD MP4" },
+        new() { FormatSelector = "bestvideo[height<=720][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best", Extension = "mp4", Resolution = "720p", Height = 720, RequiresFfmpeg = true, DisplayName = "720p HD MP4" },
+        new() { FormatSelector = "bestvideo[height<=480][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=480]+bestaudio/best[height<=480]/best", Extension = "mp4", Resolution = "480p", Height = 480, RequiresFfmpeg = true, DisplayName = "480p MP4" },
+        new() { FormatSelector = "best[height<=360][ext=mp4]/bestvideo[height<=360][vcodec^=avc1]+bestaudio[ext=m4a]/bestvideo[height<=360]+bestaudio/best[height<=360]/best", Extension = "mp4", Resolution = "360p", Height = 360, DisplayName = "360p MP4" },
         new() { FormatSelector = "__AUDIO_MP3__", Extension = "mp3", IsAudioOnly = true, RequiresFfmpeg = true, DisplayName = "Sadece Ses - MP3" },
         new() { FormatSelector = "bestaudio[ext=m4a]/bestaudio", Extension = "m4a", IsAudioOnly = true, DisplayName = "Sadece Ses - M4A" }
     ];
 
-    private static async Task<string> RunYtDlpMetadataJsonAsync(
+    public static bool ShouldSendCookiesFirst(string url, string? cookieHeader, string? jsRuntimeSpec)
+    {
+        if (string.IsNullOrWhiteSpace(cookieHeader))
+            return false;
+        // On YouTube without a JS runtime, passing Cookie: disables anonymous fallback clients and causes format errors
+        if (IsYouTubeUrl(url) && string.IsNullOrWhiteSpace(jsRuntimeSpec))
+            return false;
+        return true;
+    }
+
+    public static void AppendCommonYtDlpNetworkArgs(
         ProcessStartInfo psi,
+        AppSettings settings,
+        string? jsRuntimeSpec,
+        string? userAgent,
+        string? referer,
+        string? cookieHeader,
+        bool includeAuthHeaders)
+    {
+        if (!string.IsNullOrWhiteSpace(jsRuntimeSpec) &&
+            !psi.FileName.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) &&
+            !psi.FileName.EndsWith(".bat", StringComparison.OrdinalIgnoreCase))
+        {
+            psi.ArgumentList.Add("--js-runtimes");
+            psi.ArgumentList.Add(jsRuntimeSpec);
+        }
+
+        if (includeAuthHeaders)
+        {
+            var ua = !string.IsNullOrWhiteSpace(userAgent) ? userAgent : settings.CustomUserAgent;
+            if (!string.IsNullOrWhiteSpace(ua))
+            {
+                psi.ArgumentList.Add("--user-agent");
+                psi.ArgumentList.Add(ua);
+            }
+            if (!string.IsNullOrWhiteSpace(referer))
+            {
+                psi.ArgumentList.Add("--referer");
+                psi.ArgumentList.Add(referer);
+            }
+            if (!string.IsNullOrWhiteSpace(cookieHeader))
+            {
+                psi.ArgumentList.Add("--add-header");
+                psi.ArgumentList.Add($"Cookie:{cookieHeader}");
+            }
+        }
+    }
+
+    private static async Task<string> RunYtDlpMetadataJsonAsync(
+        ProcessStartInfo psiTemplate,
         string url,
         AppSettings settings,
         DownloadItem? template,
         CancellationToken ct)
     {
+        var jsRuntime = FindJsRuntimeSpec();
+        bool tryAuthFirst = ShouldSendCookiesFirst(url, template?.CookieHeader, jsRuntime);
+
+        try
+        {
+            return await ExecuteMetadataOnceAsync(psiTemplate, url, settings, template, jsRuntime, includeAuthHeaders: tryAuthFirst, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Flip auth strategy on fallback (e.g. if Cookie+UA broke YouTube format extraction -> retry cleanly without them,
+            // or if anonymous YouTube needed Sign-in cookies -> retry with Cookie+UA)
+            bool fallbackAuth = !tryAuthFirst && (!string.IsNullOrWhiteSpace(template?.CookieHeader) || !string.IsNullOrWhiteSpace(template?.Referer));
+            if (!tryAuthFirst && !fallbackAuth)
+                throw;
+
+            return await ExecuteMetadataOnceAsync(psiTemplate, url, settings, template, jsRuntime, includeAuthHeaders: fallbackAuth, ct).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<string> ExecuteMetadataOnceAsync(
+        ProcessStartInfo psiTemplate,
+        string url,
+        AppSettings settings,
+        DownloadItem? template,
+        string? jsRuntime,
+        bool includeAuthHeaders,
+        CancellationToken ct)
+    {
+        var psi = CreateYtDlpProcessStartInfo(settings) ?? psiTemplate;
         psi.ArgumentList.Add("--no-playlist");
         psi.ArgumentList.Add("--dump-single-json");
         psi.ArgumentList.Add("--no-warnings");
         psi.ArgumentList.Add("--no-check-certificates");
 
-        var ua = !string.IsNullOrWhiteSpace(template?.UserAgent) ? template.UserAgent : settings.CustomUserAgent;
-        if (!string.IsNullOrWhiteSpace(ua))
-        {
-            psi.ArgumentList.Add("--user-agent");
-            psi.ArgumentList.Add(ua);
-        }
-
-        if (!string.IsNullOrWhiteSpace(template?.Referer))
-        {
-            psi.ArgumentList.Add("--referer");
-            psi.ArgumentList.Add(template.Referer);
-        }
-
-        if (!string.IsNullOrWhiteSpace(template?.CookieHeader))
-        {
-            psi.ArgumentList.Add("--add-header");
-            psi.ArgumentList.Add($"Cookie:{template.CookieHeader}");
-        }
-
+        AppendCommonYtDlpNetworkArgs(psi, settings, jsRuntime, template?.UserAgent, template?.Referer, template?.CookieHeader, includeAuthHeaders);
         psi.ArgumentList.Add(url);
 
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp başlatılamadı.");

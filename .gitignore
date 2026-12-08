@@ -12,6 +12,7 @@ out/
 *.log
 TestResults/
 TurboDM-Hazir/
+dist-win-x64/
 dist-linux-x64/
 *.zip
 *.deb

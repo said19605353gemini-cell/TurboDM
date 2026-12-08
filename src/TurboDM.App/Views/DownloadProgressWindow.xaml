@@ -59,20 +59,27 @@
                             <RowDefinition Height="24"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Durum:" Foreground="{DynamicResource TextSecondary}"/>
-                        <TextBlock x:Name="StatusValueText" Grid.Row="0" Grid.Column="1" Text="Bağlanıyor..." FontWeight="SemiBold"/>
-                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Devam Etme:" Foreground="{DynamicResource TextSecondary}"/>
-                        <TextBlock x:Name="ResumableValueText" Grid.Row="0" Grid.Column="3" Text="--" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Durum:" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="StatusValueText" Grid.Row="0" Grid.Column="1" Text="Bağlanıyor..." FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Devam Etme:" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ResumableValueText" Grid.Row="0" Grid.Column="3" Text="--" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Dosya Boyutu:" Foreground="{DynamicResource TextSecondary}"/>
-                        <TextBlock x:Name="TotalSizeValueText" Grid.Row="1" Grid.Column="1" Text="--" FontWeight="SemiBold"/>
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="İndirilen:" Foreground="{DynamicResource TextSecondary}"/>
-                        <TextBlock x:Name="DownloadedValueText" Grid.Row="1" Grid.Column="3" Text="0 B" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Dosya Boyutu:" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TotalSizeValueText" Grid.Row="1" Grid.Column="1" Text="--" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="İndirilen:" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DownloadedValueText" Grid.Row="1" Grid.Column="3" Text="0 B" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Aktarım Hızı:" Foreground="{DynamicResource TextSecondary}"/>
-                        <TextBlock x:Name="SpeedValueText" Grid.Row="2" Grid.Column="1" Text="0 KB/s" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Kalan Süre:" Foreground="{DynamicResource TextSecondary}"/>
-                        <TextBlock x:Name="EtaValueText" Grid.Row="2" Grid.Column="3" Text="--" FontWeight="SemiBold"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Aktarım Hızı:" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SpeedValueText" Grid.Row="2" Grid.Column="1" Text="0 KB/s" FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Kalan Süre:" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="EtaValueText" Grid.Row="2" Grid.Column="3" Text="--" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                     </Grid>
 
                     <!-- Segmented Visual Bar -->
@@ -91,7 +98,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Bağlantı Sayısı:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="Bağlantı Sayısı:" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <Button x:Name="DecreaseConnBtn" Content=" - " Style="{StaticResource ModernButton}" Padding="7,2" Margin="0,0,4,0" Click="DecreaseConnBtn_Click"/>
                                 <ComboBox x:Name="ConnectionsCombo" Width="76" Height="26" SelectionChanged="ConnectionsCombo_SelectionChanged"/>
                                 <Button x:Name="IncreaseConnBtn" Content=" + " Style="{StaticResource ModernButton}" Padding="7,2" Margin="4,0,10,0" Click="IncreaseConnBtn_Click"/>
@@ -129,7 +136,7 @@
                     <CheckBox x:Name="EnableSpeedLimitCheck" Content="Bu indirme için hız sınırı uygula"
                               Style="{StaticResource ModernCheckBox}" Margin="0,0,0,12"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <TextBlock Text="Maksimum indirme hızı (KB/sn):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="Maksimum indirme hızı (KB/sn):" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <TextBox x:Name="SpeedLimitBox" Width="100" Text="1024" Style="{StaticResource ModernTextBox}" Margin="0,0,8,0"/>
                         <Button Content="Uygula" Style="{StaticResource AccentButton}" Click="ApplySpeedLimit_Click"/>
                     </StackPanel>

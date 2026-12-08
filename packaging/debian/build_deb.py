@@ -15,7 +15,7 @@ import tarfile
 import time
 from pathlib import Path
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 PACKAGE_NAME = "turbodm"
 ARCH = "amd64"
 
@@ -165,7 +165,7 @@ def build_deb(repo_root: Path, publish_dir: Path, out_deb: Path) -> None:
         f"Installed-Size: {installed_kb}\n"
         "Depends: libc6 (>= 2.31), libgcc-s1, libstdc++6, libx11-6, libice6, libsm6, libfontconfig1, "
         "libicu76 | libicu74 | libicu72 | libicu70 | libicu67\n"
-        "Recommends: yt-dlp, ffmpeg, xdg-utils\n"
+        "Recommends: yt-dlp, ffmpeg, nodejs, xdg-utils\n"
         "Homepage: https://github.com/said19605353gemini-cell/TurboDM\n"
         "Description: TurboDM - IDM benzeri gelismis indirme yoneticisi\n"
         " Coklu baglantili dinamik parca bolme, HLS (.m3u8) akis indirme,\n"

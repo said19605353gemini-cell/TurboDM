@@ -29,7 +29,9 @@ public partial class AddDownloadDialog : Window
         string? suggestedFileName = null,
         bool isVideoPage = false,
         bool audioOnly = false,
-        string? preferredQuality = null)
+        string? preferredQuality = null,
+        string? suggestedTitle = null,
+        string? description = null)
     {
         InitializeComponent();
         _manager = manager;
@@ -46,10 +48,21 @@ public partial class AddDownloadDialog : Window
         ConnectionsSlider.Value = Math.Clamp(_manager.Settings.MaxConnectionsPerDownload, 1, 32);
         SaveDirTextBox.Text = _manager.Settings.DefaultSaveDirectory;
 
+        if (!string.IsNullOrWhiteSpace(description))
+            DescriptionTextBox.Text = description.Trim();
+
         if (!string.IsNullOrWhiteSpace(suggestedFileName))
         {
             FileNameTextBox.Text = CategoryClassifier.SanitizeFileName(suggestedFileName);
             _userEditedFileName = true;
+            UpdateSaveDirForFileName(FileNameTextBox.Text);
+        }
+        else if (!string.IsNullOrWhiteSpace(suggestedTitle))
+        {
+            var ext = preferredQuality?.Equals("mp3", StringComparison.OrdinalIgnoreCase) == true
+                ? ".mp3"
+                : (preferredQuality?.Equals("m4a", StringComparison.OrdinalIgnoreCase) == true || audioOnly ? ".m4a" : ".mp4");
+            FileNameTextBox.Text = CategoryClassifier.SanitizeFileName(suggestedTitle.Trim()) + ext;
             UpdateSaveDirForFileName(FileNameTextBox.Text);
         }
 

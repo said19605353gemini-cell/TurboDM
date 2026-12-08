@@ -314,7 +314,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        var dlg = new AddDownloadDialog(_manager, req.Url, req.FileName, req.IsVideoPage, req.AudioOnly, req.PreferredQuality)
+        var dlg = new AddDownloadDialog(
+            _manager,
+            req.Url,
+            req.FileName,
+            req.IsVideoPage,
+            req.AudioOnly,
+            req.PreferredQuality,
+            suggestedTitle: req.SourceTitle,
+            description: req.SourceTitle)
         {
             Referer = req.Referer,
             UserAgent = req.UserAgent,
