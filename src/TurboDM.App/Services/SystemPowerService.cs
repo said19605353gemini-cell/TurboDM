@@ -51,10 +51,27 @@ public static class SystemPowerService
     {
         try
         {
-            if (Directory.Exists(folderPath))
-                Process.Start("explorer.exe", $"\"{folderPath}\"");
+            Directory.CreateDirectory(folderPath);
+            Process.Start("explorer.exe", $"\"{folderPath}\"");
         }
         catch { }
+    }
+
+    public static bool TrySetClipboardText(string text)
+    {
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                System.Windows.Clipboard.SetDataObject(text ?? string.Empty, true);
+                return true;
+            }
+            catch
+            {
+                Thread.Sleep(35);
+            }
+        }
+        return false;
     }
 
     public static void ExecutePostCompletion(PostCompletionAction action, string target)

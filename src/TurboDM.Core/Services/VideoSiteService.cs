@@ -282,6 +282,7 @@ public sealed partial class VideoSiteService
                 catch (Exception ex)
                 {
                     lastEx = ex;
+                    DiagnosticLogger.LogException("Installer", ex, context: $"yt-dlp indirme hatası ({url}, deneme {attempt}/3)");
                     try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
                     if (attempt < 3)
                         await Task.Delay(900 * attempt, ct).ConfigureAwait(false);
@@ -365,11 +366,13 @@ public sealed partial class VideoSiteService
                 {
                     try
                     {
+                        DiagnosticLogger.Log("Installer", $"FFmpeg indiriliyor: {url} (deneme {attempt}/2)");
                         using var client = HttpClientFactory.Create(settings, TimeSpan.FromMinutes(20));
                         using var resp = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
                         resp.EnsureSuccessStatusCode();
 
                         var mediaType = resp.Content.Headers.ContentType?.MediaType ?? "";
+                        DiagnosticLogger.Log("Installer", $"FFmpeg HTTP {(int)resp.StatusCode} | ContentType={mediaType} | Len={resp.Content.Headers.ContentLength?.ToString() ?? "?"}");
                         if (mediaType.Contains("html", StringComparison.OrdinalIgnoreCase))
                             throw new InvalidDataException($"Sunucu zip yerine HTML döndürdü ({url}).");
 
@@ -397,6 +400,7 @@ public sealed partial class VideoSiteService
                     catch (Exception ex)
                     {
                         lastEx = ex;
+                        DiagnosticLogger.LogException("Installer", ex, context: $"FFmpeg indirme hatası ({url}, deneme {attempt}/2)");
                         try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { }
                         if (attempt < 2)
                             await Task.Delay(800, ct).ConfigureAwait(false);
@@ -493,17 +497,21 @@ public sealed partial class VideoSiteService
             var hasFfmpeg = !string.IsNullOrWhiteSpace(FindFfmpegExecutable(settings));
             try
             {
+                DiagnosticLogger.LogItem(template, "VideoProbe", $"yt-dlp meta sorgusu başlıyor | Url={url} | HasFfmpeg={hasFfmpeg}");
                 var json = await RunYtDlpMetadataJsonAsync(psiBase, url, settings, template, ct).ConfigureAwait(false);
                 if (!string.IsNullOrWhiteSpace(json))
                 {
                     ParseYtDlpMetadataJson(json, hasFfmpeg, result);
                     result.Success = true;
+                    DiagnosticLogger.LogItem(template, "VideoProbe",
+                        $"yt-dlp meta başarılı | Title='{result.VideoTitle}' | Formats={result.VideoFormats.Count} | JsonLen={json.Length}");
                     return result;
                 }
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
+                DiagnosticLogger.LogException("VideoProbe", ex, template, $"yt-dlp meta hatası ({url})");
                 result.ErrorMessage = ex.Message;
                 return result;
             }
@@ -746,7 +754,7 @@ public sealed partial class VideoSiteService
         {
             throw;
         }
-        catch
+        catch (Exception firstEx)
         {
             // Flip auth strategy on fallback (e.g. if Cookie+UA broke YouTube format extraction -> retry cleanly without them,
             // or if anonymous YouTube needed Sign-in cookies -> retry with Cookie+UA)
@@ -754,6 +762,8 @@ public sealed partial class VideoSiteService
             if (!tryAuthFirst && !fallbackAuth)
                 throw;
 
+            DiagnosticLogger.LogItem(template, "VideoProbe",
+                $"İlk meta sorgusu başarısız ({firstEx.Message}). Alternatif Auth={fallbackAuth} ile yeniden deneniyor...");
             return await ExecuteMetadataOnceAsync(psiTemplate, url, settings, template, jsRuntime, includeAuthHeaders: fallbackAuth, ct).ConfigureAwait(false);
         }
     }
@@ -776,6 +786,9 @@ public sealed partial class VideoSiteService
         AppendCommonYtDlpNetworkArgs(psi, settings, jsRuntime, template?.UserAgent, template?.Referer, template?.CookieHeader, includeAuthHeaders);
         psi.ArgumentList.Add(url);
 
+        DiagnosticLogger.LogItem(template, "VideoProbe",
+            $"CMD (Auth={includeAuthHeaders}, JS={jsRuntime ?? "none"}): {psi.FileName} {DiagnosticLogger.SanitizeCommandArgs(psi.ArgumentList)}");
+
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp başlatılamadı.");
         using var reg = ct.Register(() => { try { proc.Kill(entireProcessTree: true); } catch { } });
 
@@ -787,7 +800,10 @@ public sealed partial class VideoSiteService
         var stderr = await stderrTask.ConfigureAwait(false);
 
         if (proc.ExitCode != 0)
+        {
+            DiagnosticLogger.LogItem(template, "VideoProbe", $"yt-dlp meta ExitCode={proc.ExitCode} | StdErr={stderr.Trim()}");
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(stderr) ? $"yt-dlp çıkış kodu: {proc.ExitCode}" : stderr.Trim());
+        }
 
         return stdout;
     }

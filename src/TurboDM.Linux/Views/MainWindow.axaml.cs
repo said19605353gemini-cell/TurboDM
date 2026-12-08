@@ -528,7 +528,7 @@ public partial class MainWindow : Window
         var row = GetSelectedRows().FirstOrDefault();
         if (row is null || Clipboard is null) return;
         _lastClipboardSeen = row.Url;
-        await Clipboard.SetTextAsync(row.Url);
+        try { await Clipboard.SetTextAsync(row.Url); } catch { }
     }
 
     private async void PropertiesSelected_Click(object? sender, RoutedEventArgs e)
@@ -578,6 +578,18 @@ public partial class MainWindow : Window
     {
         var win = new BrowserSetupWindow();
         await win.ShowDialog(this);
+    }
+
+    private void OpenLogsFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(DiagnosticLogger.LogsDirectory);
+        LinuxDesktopService.OpenFolder(DiagnosticLogger.LogsDirectory);
+    }
+
+    private void CreateSnapshotDump_Click(object? sender, RoutedEventArgs e)
+    {
+        var path = DiagnosticLogger.WriteSystemSnapshotDump(_manager.GetItemsSnapshot(), _manager.Settings, "UserMenuSnapshot");
+        LinuxDesktopService.OpenContainingFolder(path);
     }
 
     private void ToolsDropdownBtn_Click(object? sender, RoutedEventArgs e)

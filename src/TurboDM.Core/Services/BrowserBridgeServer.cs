@@ -45,10 +45,12 @@ public sealed class BrowserBridgeServer : IAsyncDisposable
 
             _cts = new CancellationTokenSource();
             _listenTask = Task.Run(() => AcceptLoopAsync(_cts.Token));
+            DiagnosticLogger.Log("Bridge", $"Tarayıcı köprüsü dinlemede: http://127.0.0.1:{port}/");
         }
         catch (Exception ex)
         {
             LastError = ex.Message;
+            DiagnosticLogger.LogException("Bridge", ex, context: $"Port {port} dinleme hatası");
             try { _listener?.Close(); } catch { }
             _listener = null;
         }
@@ -121,7 +123,7 @@ public sealed class BrowserBridgeServer : IAsyncDisposable
                 await WriteJsonAsync(resp, HttpStatusCode.OK, new
                 {
                     app = "TurboDM",
-                    version = "1.2.0",
+                    version = "1.2.2",
                     status = "ok",
                     activeCount = active,
                     totalSpeedBps = speed,
@@ -167,9 +169,15 @@ public sealed class BrowserBridgeServer : IAsyncDisposable
                     !Uri.TryCreate(dto.Url, UriKind.Absolute, out var u) ||
                     (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps))
                 {
+                    DiagnosticLogger.Log("Bridge", $"Geçersiz /api/download URL reddedildi: '{dto?.Url ?? "<null>"}'");
                     await WriteJsonAsync(resp, HttpStatusCode.BadRequest, new { ok = false, error = "Invalid URL" }).ConfigureAwait(false);
                     return;
                 }
+
+                DiagnosticLogger.Log("Bridge",
+                    $"/api/download | Url={dto.Url} | Video={dto.IsVideoPage} | AudioOnly={dto.AudioOnly} | " +
+                    $"Quality={dto.PreferredQuality ?? "-"} | FileName={dto.FileName ?? "-"} | Title={dto.SourceTitle ?? "-"} | " +
+                    $"AutoStart={dto.AutoStart} | Cookie={DiagnosticLogger.DescribeCookie(dto.Cookie)}");
 
                 _manager.RaiseExternalDownloadRequest(dto);
                 await WriteJsonAsync(resp, HttpStatusCode.Accepted, new { ok = true }).ConfigureAwait(false);
@@ -198,6 +206,7 @@ public sealed class BrowserBridgeServer : IAsyncDisposable
         }
         catch (Exception ex)
         {
+            DiagnosticLogger.LogException("Bridge", ex, context: $"{req.HttpMethod} {req.Url?.AbsolutePath}");
             try
             {
                 await WriteJsonAsync(resp, HttpStatusCode.InternalServerError, new { ok = false, error = ex.Message }).ConfigureAwait(false);

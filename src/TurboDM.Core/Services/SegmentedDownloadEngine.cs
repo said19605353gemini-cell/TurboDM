@@ -141,6 +141,9 @@ public sealed class SegmentedDownloadEngine
             ? Math.Clamp(item.MaxConnections, 1, 32)
             : 1;
 
+        DiagnosticLogger.LogItem(item, "Segmented",
+            $"Motor çalışıyor | Resuming={isResumingExisting} | Resumable={item.IsResumable} | TotalBytes={item.TotalBytes} | Workers={workerCount} | Segments={item.Segments.Count}");
+
         Exception? fatalError = null;
 
         try
@@ -198,6 +201,10 @@ public sealed class SegmentedDownloadEngine
             item.ErrorMessage ??= fatalError?.Message ??
                                   item.Segments.FirstOrDefault(s => !string.IsNullOrEmpty(s.LastError))?.LastError ??
                                   "İndirme tamamlanamadı.";
+            if (fatalError is not null)
+                DiagnosticLogger.LogException("Segmented", fatalError, item, "Kritik segment motoru hatası");
+            else
+                DiagnosticLogger.LogItem(item, "Segmented", $"İndirme hata ile durdu: {item.ErrorMessage} ({item.DownloadedBytes}/{item.TotalBytes} bytes)");
             SaveMeta(item, metaPath);
             onProgress?.Invoke(item);
             return;
@@ -539,6 +546,8 @@ public sealed class SegmentedDownloadEngine
                     attempt++;
                     seg.LastError = ex.Message;
                     seg.SpeedBytesPerSec = 0;
+                    DiagnosticLogger.LogItem(item, "Segmented",
+                        $"Segment #{seg.Index} deneme {attempt}/{maxRetries} hatası ({startOffset}..{endOffset}): {ex.GetType().Name}: {ex.Message}");
 
                     if (!item.IsResumable && seg.DownloadedBytes > 0)
                     {
@@ -549,6 +558,7 @@ public sealed class SegmentedDownloadEngine
                     if (attempt > maxRetries)
                     {
                         lock (segmentLock) { seg.Status = SegmentStatus.Error; }
+                        DiagnosticLogger.LogException("Segmented", ex, item, $"Segment #{seg.Index} tüm denemelerde başarısız oldu");
                         throw;
                     }
 

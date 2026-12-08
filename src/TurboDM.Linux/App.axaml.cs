@@ -37,7 +37,19 @@ public sealed class App : Application
                 return;
             }
 
+            AppDomain.CurrentDomain.UnhandledException += (_, exArgs) =>
+            {
+                if (exArgs.ExceptionObject is Exception ex)
+                    DiagnosticLogger.LogException("UnhandledCrash", ex);
+            };
+            TaskScheduler.UnobservedTaskException += (_, exArgs) =>
+                DiagnosticLogger.LogException("UnobservedTask", exArgs.Exception);
+
             _manager = new DownloadManager();
+            DiagnosticLogger.Log("Startup",
+                $"TurboDM Linux başladı | yt-dlp={VideoSiteService.FindYtDlpExecutable(_manager.Settings) ?? "<none>"} | " +
+                $"ffmpeg={VideoSiteService.FindFfmpegExecutable(_manager.Settings) ?? "<none>"} | " +
+                $"JS={VideoSiteService.FindJsRuntimeSpec() ?? "<none>"}");
             ApplyTheme(_manager.Settings.Theme);
 
             _bridge = new BrowserBridgeServer(_manager);

@@ -49,6 +49,9 @@
                 <MenuItem Header="Zamanlayıcı ve Kuyruklar..." Click="Scheduler_Click"/>
                 <MenuItem Header="Tarayıcı Eklentisi Klasörünü Aç" Click="OpenExtensionFolder_Click"/>
                 <Separator/>
+                <MenuItem Header="Tanı Logları Klasörünü Aç" Click="OpenLogsFolder_Click"/>
+                <MenuItem Header="Anlık Sistem Dökümü Oluştur" Click="CreateSnapshotDump_Click"/>
+                <Separator/>
                 <MenuItem Header="Seçenekler / Ayarlar..." Click="Settings_Click"/>
             </MenuItem>
         </Menu>
@@ -117,6 +120,9 @@
                                 <MenuItem Header="Toplu İndirme (Desen / Liste)..." Click="BatchDownload_Click"/>
                                 <MenuItem Header="Site Yakalayıcı..." Click="SiteGrabber_Click"/>
                                 <MenuItem Header="Zamanlayıcı ve Kuyruklar..." Click="Scheduler_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Tanı Logları Klasörünü Aç" Click="OpenLogsFolder_Click"/>
+                                <MenuItem Header="Anlık Sistem Dökümü Oluştur" Click="CreateSnapshotDump_Click"/>
                                 <Separator/>
                                 <MenuItem Header="Masaüstü Bırakma Kutusunu Göster/Gizle" Click="ToggleBasket_Click"/>
                             </ContextMenu>

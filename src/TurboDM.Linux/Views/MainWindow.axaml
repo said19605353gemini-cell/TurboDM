@@ -31,6 +31,8 @@
             <MenuItem Header="Araçlar">
                 <MenuItem Header="Zamanlayıcı ve Kuyruklar..." Click="Scheduler_Click"/>
                 <MenuItem Header="Tarayıcı Eklentisi Kurulumu..." Click="OpenExtensionSetup_Click"/>
+                <MenuItem Header="Tanı Logları Klasörünü Aç" Click="OpenLogsFolder_Click"/>
+                <MenuItem Header="Anlık Sistem Dökümü Oluştur" Click="CreateSnapshotDump_Click"/>
                 <MenuItem Header="Tema Değiştir (Koyu / Açık)" Click="ToggleTheme_Click"/>
                 <MenuItem Header="Dil Değiştir (TR / EN)" Click="ToggleLanguage_Click"/>
                 <Separator/>
@@ -92,6 +94,9 @@
                                 <MenuItem Header="Toplu İndirme (Desen / Liste)..." Click="BatchDownload_Click"/>
                                 <MenuItem Header="Site Yakalayıcı..." Click="SiteGrabber_Click"/>
                                 <MenuItem Header="Zamanlayıcı ve Kuyruklar..." Click="Scheduler_Click"/>
+                                <Separator/>
+                                <MenuItem Header="Tanı Logları Klasörünü Aç" Click="OpenLogsFolder_Click"/>
+                                <MenuItem Header="Anlık Sistem Dökümü Oluştur" Click="CreateSnapshotDump_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>

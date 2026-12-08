@@ -508,7 +508,7 @@ public partial class MainWindow : Window
         var row = GetSelectedRows().FirstOrDefault();
         if (row is null) return;
         _clipboardMonitor.SuppressUrl(row.Url);
-        System.Windows.Clipboard.SetText(row.Url);
+        SystemPowerService.TrySetClipboardText(row.Url);
     }
 
     private void PropertiesSelected_Click(object sender, RoutedEventArgs e)
@@ -640,6 +640,15 @@ public partial class MainWindow : Window
     {
         var win = new BrowserSetupWindow { Owner = this };
         win.ShowDialog();
+    }
+
+    private void OpenLogsFolder_Click(object sender, RoutedEventArgs e) =>
+        SystemPowerService.OpenFolder(DiagnosticLogger.LogsDirectory);
+
+    private void CreateSnapshotDump_Click(object sender, RoutedEventArgs e)
+    {
+        var path = DiagnosticLogger.WriteSystemSnapshotDump(_manager.GetItemsSnapshot(), _manager.Settings, "UserMenuSnapshot");
+        SystemPowerService.OpenContainingFolder(path);
     }
 
     private void MainWindow_DragOver(object sender, System.Windows.DragEventArgs e)

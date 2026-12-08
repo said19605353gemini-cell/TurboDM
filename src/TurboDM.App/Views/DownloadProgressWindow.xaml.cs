@@ -18,6 +18,8 @@ public partial class DownloadProgressWindow : Window
     private readonly ObservableCollection<SegmentRowViewModel> _segmentRows = [];
     private readonly DispatcherTimer _uiTimer;
     private bool _syncingConnCombo;
+    private int _lastLoggedTraceCount = -1;
+    private DownloadStatus? _lastLoggedStatus;
 
     public DownloadProgressWindow(DownloadManager manager, DownloadItem item)
     {
@@ -87,6 +89,19 @@ public partial class DownloadProgressWindow : Window
         };
         if (TryFindResource(statusBrushKey) is System.Windows.Media.Brush statusBrush)
             StatusValueText.Foreground = statusBrush;
+
+        bool hasErr = _item.Status == DownloadStatus.Error && !string.IsNullOrWhiteSpace(_item.ErrorMessage);
+        ErrorBanner.Visibility = hasErr ? Visibility.Visible : Visibility.Collapsed;
+        if (hasErr)
+            ErrorBannerText.Text = _item.ErrorMessage!;
+
+        int traceCount = _item.GetDiagnosticSnapshot().Count;
+        if (_lastLoggedTraceCount != traceCount || _lastLoggedStatus != _item.Status)
+        {
+            _lastLoggedTraceCount = traceCount;
+            _lastLoggedStatus = _item.Status;
+            RefreshDiagnosticView();
+        }
         ResumableValueText.Text = _item.IsResumable ? "Evet" : "Hayır";
         TotalSizeValueText.Text = _item.TotalBytes >= 0 ? CategoryClassifier.FormatBytes(_item.TotalBytes) : "Bilinmiyor";
         DownloadedValueText.Text = _item.IsHlsStream && _item.HlsTotalSegments > 0
@@ -223,6 +238,39 @@ public partial class DownloadProgressWindow : Window
 
     private void OpenFileBtn_Click(object sender, RoutedEventArgs e) =>
         SystemPowerService.OpenFile(_item.DestinationPath);
+
+    private void RefreshDiagnosticView()
+    {
+        if (DiagnosticLogBox is null) return;
+        DiagnosticLogBox.Text = DiagnosticLogger.BuildItemDumpText(_item, _manager.Settings);
+        DumpPathText.Text = !string.IsNullOrWhiteSpace(_item.LastDumpPath)
+            ? $"Hata Dökümü: {_item.LastDumpPath}"
+            : $"Günlük Log: {DiagnosticLogger.CurrentLogFilePath}";
+    }
+
+    private void OpenDiagnosticTab_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshDiagnosticView();
+        ProgressTabs.SelectedItem = DiagnosticTab;
+    }
+
+    private void CopyLogBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var dump = DiagnosticLogger.BuildItemDumpText(_item, _manager.Settings);
+        SystemPowerService.TrySetClipboardText(dump);
+        CopyLogBtn.Content = "Kopyalandı ✓";
+    }
+
+    private void SaveDumpBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var path = DiagnosticLogger.WriteFailureDump(_item, _manager.Settings, reason: "UserManualDump");
+        RefreshDiagnosticView();
+        if (!string.IsNullOrWhiteSpace(path))
+            SystemPowerService.OpenContainingFolder(path);
+    }
+
+    private void OpenLogsDirBtn_Click(object sender, RoutedEventArgs e) =>
+        SystemPowerService.OpenFolder(DiagnosticLogger.LogsDirectory);
 
     private void HideBtn_Click(object sender, RoutedEventArgs e) => Close();
 }

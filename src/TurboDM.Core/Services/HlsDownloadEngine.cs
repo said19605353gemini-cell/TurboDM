@@ -43,11 +43,13 @@ public sealed partial class HlsDownloadEngine
         {
             var (mediaPlaylistUrl, playlistText) = await ResolveMediaPlaylistAsync(client, item, settings, ct).ConfigureAwait(false);
             var (initUrl, entries) = ParseMediaPlaylist(mediaPlaylistUrl, playlistText);
+            DiagnosticLogger.LogItem(item, "HLS", $"Oynatma listesi çözüldü: MediaUrl={mediaPlaylistUrl} | Segments={entries.Count} | Init={!string.IsNullOrWhiteSpace(initUrl)}");
 
             if (entries.Count == 0)
             {
                 item.Status = DownloadStatus.Error;
                 item.ErrorMessage = "HLS oynatma listesinde medya parçası bulunamadı.";
+                DiagnosticLogger.LogItem(item, "HLS", item.ErrorMessage);
                 onProgress?.Invoke(item);
                 return;
             }
@@ -244,6 +246,7 @@ public sealed partial class HlsDownloadEngine
             item.Status = DownloadStatus.Error;
             item.SpeedBytesPerSec = 0;
             item.ErrorMessage = ex.Message;
+            DiagnosticLogger.LogException("HLS", ex, item, "HLS indirme hatası");
             onProgress?.Invoke(item);
         }
     }
@@ -369,8 +372,9 @@ public sealed partial class HlsDownloadEngine
             {
                 throw;
             }
-            catch when (attempt < maxRetries)
+            catch (Exception ex) when (attempt < maxRetries)
             {
+                DiagnosticLogger.LogItem(item, "HLS", $"Parça deneme {attempt}/{maxRetries} hatası ({url}): {ex.GetType().Name}: {ex.Message}");
                 await Task.Delay(attempt * 500, ct).ConfigureAwait(false);
             }
         }

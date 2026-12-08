@@ -30,6 +30,7 @@ public sealed partial class UrlProbeService
 
         try
         {
+            DiagnosticLogger.LogItem(headerTemplate, "Probe", $"HTTP bağlantı kontrol ediliyor: {url}");
             using var client = HttpClientFactory.Create(settings, TimeSpan.FromSeconds(Math.Clamp(settings.ConnectTimeoutSeconds, 5, 60)));
             var template = headerTemplate ?? new DownloadItem { Url = url };
 
@@ -40,10 +41,11 @@ public sealed partial class UrlProbeService
                 using var headReq = new HttpRequestMessage(HttpMethod.Head, uri);
                 HttpClientFactory.ApplyItemHeaders(headReq, template, settings);
                 headResp = await client.SendAsync(headReq, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                DiagnosticLogger.LogItem(headerTemplate, "Probe", $"HEAD yanıtı: HTTP {(int)headResp.StatusCode} ({headResp.ReasonPhrase})");
             }
-            catch when (!ct.IsCancellationRequested)
+            catch (Exception headEx) when (!ct.IsCancellationRequested)
             {
-                // Ignore HEAD network/protocol quirks and fall back to GET 0-0
+                DiagnosticLogger.LogItem(headerTemplate, "Probe", $"HEAD başarısız ({headEx.GetType().Name}: {headEx.Message}), GET Range 0-0 denenecek.");
             }
 
             if (headResp is not null && headResp.IsSuccessStatusCode)
@@ -77,6 +79,7 @@ public sealed partial class UrlProbeService
         }
         catch (Exception ex)
         {
+            DiagnosticLogger.LogException("Probe", ex, headerTemplate, "HTTP Probe hatası");
             result.ErrorMessage = ex.Message;
             return result;
         }
@@ -95,6 +98,8 @@ public sealed partial class UrlProbeService
 
         using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         result.HttpStatusCode = (int)resp.StatusCode;
+        DiagnosticLogger.LogItem(template, "Probe",
+            $"GET Range 0-0 yanıtı: HTTP {(int)resp.StatusCode} ({resp.ReasonPhrase}) | ContentRange={resp.Content.Headers.ContentRange?.ToString() ?? "-"} | ContentLen={resp.Content.Headers.ContentLength?.ToString() ?? "-"}");
 
         if (!resp.IsSuccessStatusCode && resp.StatusCode != HttpStatusCode.PartialContent)
         {

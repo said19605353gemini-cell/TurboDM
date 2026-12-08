@@ -681,6 +681,54 @@ await RunTestAsync("12. Video cookie/JS-runtime safety, generic title detection,
     await Task.CompletedTask;
 });
 
+await RunTestAsync("13. DiagnosticLogger sanitization, trace logging & automatic failure dump generation", async () =>
+{
+    var diagBase = Path.Combine(testRoot, "diag_base");
+    DiagnosticLogger.ConfigureBaseDirectory(diagBase);
+    try
+    {
+        var masked = DiagnosticLogger.SanitizeCommandArgs(["--add-header", "Cookie:SID=secret_val; HSID=topsecret", "https://example.com/video"]);
+        Assert(!masked.Contains("secret_val") && masked.Contains("Cookie:<REDACTED len=30>"), $"Cookie was not sanitized properly: {masked}");
+        Assert(masked.Contains("https://example.com/video"), $"URL missing in masked args: {masked}");
+
+        var dir = Path.Combine(testRoot, "t13");
+        await using var dm = new DownloadManager(dir);
+        var s = dm.Settings;
+        s.DefaultSaveDirectory = Path.Combine(dir, "Downloads");
+        s.TempDirectory = Path.Combine(dir, "Temp");
+        s.UseCategorySubfolders = false;
+        dm.UpdateSettings(s);
+
+        var errTcs = new TaskCompletionSource();
+        var item = dm.AddDownload($"http://127.0.0.1:{serverPort}/missing_file_404.bin", "broken404.bin", startImmediately: false);
+        dm.DownloadUpdated += u =>
+        {
+            if (u.Id == item.Id && u.Status == DownloadStatus.Error)
+                errTcs.TrySetResult();
+        };
+
+        dm.StartDownload(item.Id);
+        await Task.WhenAny(errTcs.Task, Task.Delay(8000));
+        // Small grace period for finally dump write before assertion
+        for (int i = 0; i < 20 && string.IsNullOrEmpty(item.LastDumpPath); i++)
+            await Task.Delay(50);
+
+        Assert(item.Status == DownloadStatus.Error, $"Expected Error, got {item.Status}");
+        Assert(!string.IsNullOrWhiteSpace(item.LastDumpPath) && File.Exists(item.LastDumpPath), "Failure dump file was not written on download error");
+        Assert(File.Exists(DiagnosticLogger.LastFailureDumpPath), "last-failure-dump.txt missing");
+        Assert(File.Exists(DiagnosticLogger.CurrentLogFilePath), "Daily log file missing");
+
+        var dumpText = await File.ReadAllTextAsync(item.LastDumpPath!);
+        Assert(dumpText.Contains("TURBODM PINPOINT HATA"), "Dump header missing");
+        Assert(dumpText.Contains("HTTP 404"), $"Expected HTTP 404 in trace dump:\n{dumpText}");
+        Assert(dumpText.Contains("[Manager]"), "Manager trace entries missing in dump");
+    }
+    finally
+    {
+        DiagnosticLogger.ConfigureBaseDirectory(null);
+    }
+});
+
 await serverCts.CancelAsync();
 server.Stop();
 try { await serverTask; } catch { }

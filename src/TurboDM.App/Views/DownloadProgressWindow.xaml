@@ -11,6 +11,7 @@
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -33,8 +34,24 @@
             </Grid>
         </Border>
 
+        <!-- Collapsible Full Error Banner (shown only on error) -->
+        <Border x:Name="ErrorBanner" Grid.Row="1" Visibility="Collapsed"
+                Background="#2A1215" BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
+                CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ErrorBannerText" Grid.Column="0" Foreground="#FCA5A5" FontSize="12"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Button Grid.Column="1" Content="Hata Logunu Aç" Style="{StaticResource ModernButton}"
+                        Padding="10,5" Click="OpenDiagnosticTab_Click"/>
+            </Grid>
+        </Border>
+
         <!-- Tabs -->
-        <TabControl Grid.Row="1" Background="{DynamicResource BgPrimary}" BorderBrush="{DynamicResource BorderBrushSubtle}">
+        <TabControl x:Name="ProgressTabs" Grid.Row="2" Background="{DynamicResource BgPrimary}" BorderBrush="{DynamicResource BorderBrushSubtle}">
             <!-- Tab 1: Download Status -->
             <TabItem Header="İndirme Durumu">
                 <Grid Margin="10">
@@ -155,10 +172,38 @@
                               SelectionChanged="CompletionActionCombo_SelectionChanged"/>
                 </StackPanel>
             </TabItem>
+            <!-- Tab 4: Pinpoint Diagnostic Log & Dump -->
+            <TabItem x:Name="DiagnosticTab" Header="Log / Döküm">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+                        <Button x:Name="CopyLogBtn" Content="Logu Kopyala" Style="{StaticResource AccentButton}"
+                                Padding="12,5" Margin="0,0,8,0" Click="CopyLogBtn_Click"/>
+                        <Button Content="Döküm Dosyası Oluştur" Style="{StaticResource ModernButton}"
+                                Padding="12,5" Margin="0,0,8,0" Click="SaveDumpBtn_Click"/>
+                        <Button Content="Log Klasörünü Aç" Style="{StaticResource ModernButton}"
+                                Padding="12,5" Click="OpenLogsDirBtn_Click"/>
+                    </WrapPanel>
+
+                    <TextBlock x:Name="DumpPathText" Grid.Row="1" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                               Text="Adım adım tanı logu aşağıdadır." Margin="0,0,0,6" TextTrimming="CharacterEllipsis"/>
+
+                    <TextBox x:Name="DiagnosticLogBox" Grid.Row="2" IsReadOnly="True" AcceptsReturn="True"
+                             FontFamily="Consolas" FontSize="11.5" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             Background="{DynamicResource BgSurface}" Foreground="{DynamicResource TextPrimary}"
+                             BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" Padding="8"/>
+                </Grid>
+            </TabItem>
         </TabControl>
 
         <!-- Bottom Action Bar (Clear Separate Start / Stop / Hide buttons) -->
-        <Grid Grid.Row="2" Margin="0,12,0,0">
+        <Grid Grid.Row="3" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                 <Button x:Name="OpenFolderBtn" Content="Klasörü Aç" Style="{StaticResource ModernButton}" Margin="0,0,8,0"
                         Visibility="Collapsed" Click="OpenFolderBtn_Click"/>

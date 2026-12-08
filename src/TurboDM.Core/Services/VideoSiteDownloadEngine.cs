@@ -26,6 +26,7 @@ public sealed partial class VideoSiteDownloadEngine
             item.TransientStatusDetail = null;
             item.Status = DownloadStatus.Error;
             item.ErrorMessage = "Video motoru (yt-dlp) bulunamadı. Ayarlar veya Ekle penceresinden tek tıkla kurabilirsiniz.";
+            DiagnosticLogger.LogItem(item, "VideoEngine", item.ErrorMessage);
             onProgress?.Invoke(item);
             return;
         }
@@ -64,6 +65,7 @@ public sealed partial class VideoSiteDownloadEngine
             catch (Exception ex)
             {
                 ffmpegInstallError = ex.Message;
+                DiagnosticLogger.LogException("FFmpegInstall", ex, item, "Otomatik FFmpeg kurulumu başarısız oldu");
             }
         }
 
@@ -91,6 +93,10 @@ public sealed partial class VideoSiteDownloadEngine
         var jsRuntime = VideoSiteService.FindJsRuntimeSpec();
         bool tryAuthFirst = VideoSiteService.ShouldSendCookiesFirst(item.EffectiveUrl, item.CookieHeader, jsRuntime);
 
+        DiagnosticLogger.LogItem(item, "VideoEngine",
+            $"Araçlar | yt-dlp={probePsi.FileName} | ffmpeg={ffmpeg ?? "<NONE>"} | JS={jsRuntime ?? "<NONE>"} | " +
+            $"GenericName={genericName} | AuthFirst={tryAuthFirst} | FormatSel={item.SelectedFormatSelector ?? "<auto>"}");
+
         item.IsResumable = true;
         item.Status = DownloadStatus.Downloading;
         if (item.Segments.Count == 0)
@@ -106,6 +112,8 @@ public sealed partial class VideoSiteDownloadEngine
             bool fallbackAuth = !tryAuthFirst && (!string.IsNullOrWhiteSpace(item.CookieHeader) || !string.IsNullOrWhiteSpace(item.Referer));
             if (tryAuthFirst || fallbackAuth)
             {
+                DiagnosticLogger.LogItem(item, "VideoEngine",
+                    $"Deneme 1 başarısız (Exit={exitCode}, SonHata={errLines.LastOrDefault() ?? "-"}). Deneme 2 (Auth={fallbackAuth}) başlıyor...");
                 item.TransientStatusDetail = fallbackAuth ? "Kimlik bilgileriyle yeniden deneniyor..." : "Alternatif modda yeniden deneniyor...";
                 onProgress?.Invoke(item);
                 (exitCode, errLines) = await ExecuteDownloadOnceAsync(
@@ -147,11 +155,15 @@ public sealed partial class VideoSiteDownloadEngine
 
         if (producedFile is null || !File.Exists(producedFile))
         {
+            var foundFiles = Directory.Exists(workDir) ? Directory.GetFiles(workDir).Select(Path.GetFileName).ToArray() : [];
             item.Status = DownloadStatus.Error;
             item.ErrorMessage = "İndirilen video dosyası bulunamadı.";
+            DiagnosticLogger.LogItem(item, "VideoEngine", $"workDir içi çıktı bulunamadı ({workDir}): [{string.Join(", ", foundFiles)}]");
             onProgress?.Invoke(item);
             return;
         }
+
+        DiagnosticLogger.LogItem(item, "VideoEngine", $"Üretilen geçici dosya: {producedFile} ({new FileInfo(producedFile).Length} bytes)");
 
         var producedExt = Path.GetExtension(producedFile);
         var resolvedBase = genericName
@@ -269,6 +281,9 @@ public sealed partial class VideoSiteDownloadEngine
 
         psi.ArgumentList.Add(item.EffectiveUrl);
 
+        DiagnosticLogger.LogItem(item, "yt-dlp",
+            $"EXEC (Auth={includeAuthHeaders}): {psi.FileName} {DiagnosticLogger.SanitizeCommandArgs(psi.ArgumentList)}");
+
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("yt-dlp başlatılamadı.");
         using var reg = ct.Register(() =>
         {
@@ -282,7 +297,10 @@ public sealed partial class VideoSiteDownloadEngine
             while ((l = await proc.StandardError.ReadLineAsync().ConfigureAwait(false)) is not null)
             {
                 if (!string.IsNullOrWhiteSpace(l))
+                {
                     errLines.Add(l);
+                    DiagnosticLogger.LogItem(item, "yt-dlp STDERR", l);
+                }
             }
         });
 
@@ -290,12 +308,19 @@ public sealed partial class VideoSiteDownloadEngine
         while ((line = await proc.StandardOutput.ReadLineAsync().ConfigureAwait(false)) is not null)
         {
             if (ct.IsCancellationRequested) break;
+            if (!line.StartsWith("[download]", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Destination:", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("100%", StringComparison.OrdinalIgnoreCase))
+            {
+                DiagnosticLogger.LogItem(item, "yt-dlp STDOUT", line);
+            }
             if (ParseProgressLine(line, item))
                 onProgress?.Invoke(item);
         }
 
         await proc.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
         try { await errTask.ConfigureAwait(false); } catch { }
+        DiagnosticLogger.LogItem(item, "yt-dlp", $"EXIT CODE={proc.ExitCode} | ErrLines={errLines.Count}");
         return (proc.ExitCode, errLines);
     }
 

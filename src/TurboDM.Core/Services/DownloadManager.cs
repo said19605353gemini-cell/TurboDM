@@ -113,6 +113,7 @@ public sealed class DownloadManager : IAsyncDisposable
             return false;
 
         item.MaxConnections = Math.Clamp(maxConnections, 1, 32);
+        DiagnosticLogger.LogItem(item, "Manager", $"Bağlantı sayısı güncellendi -> {item.MaxConnections}");
         SaveDownloads();
         DownloadUpdated?.Invoke(item);
         return true;
@@ -221,6 +222,11 @@ public sealed class DownloadManager : IAsyncDisposable
             SaveQueuesUnlocked();
         }
 
+        DiagnosticLogger.LogItem(item, "Manager",
+            $"Eklendi | Url={item.Url} | FileName={item.FileName} | Video={item.IsVideoPage} | AudioOnly={item.AudioOnly} | " +
+            $"Format={item.SelectedFormatSelector ?? "-"} | Conn={item.MaxConnections} | Referer={item.Referer ?? "-"} | " +
+            $"Cookie={DiagnosticLogger.DescribeCookie(item.CookieHeader)}");
+
         DownloadAdded?.Invoke(item);
 
         if (startImmediately)
@@ -262,16 +268,24 @@ public sealed class DownloadManager : IAsyncDisposable
                     DownloadUpdated?.Invoke(updated);
             }
 
+            Exception? engineException = null;
+            string engineName = (item.IsVideoPage || VideoSiteService.IsKnownVideoSiteUrl(item.EffectiveUrl))
+                ? "VideoSite"
+                : ((item.IsHlsStream || item.EffectiveUrl.Contains(".m3u8", StringComparison.OrdinalIgnoreCase)) ? "HLS" : "Segmented");
+
+            DiagnosticLogger.LogItem(item, "Manager",
+                $"İndirme başlatılıyor | Engine={engineName} | Url={item.EffectiveUrl} | Conn={item.MaxConnections} | Fmt={item.SelectedFormatSelector ?? "-"}");
+
             try
             {
-                if (item.IsVideoPage || VideoSiteService.IsKnownVideoSiteUrl(item.EffectiveUrl))
+                if (engineName == "VideoSite")
                 {
                     await _videoEngine.DownloadAsync(
                         item, Settings, _globalThrottler, itemThrottler,
                         RelayLiveProgress,
                         cts.Token).ConfigureAwait(false);
                 }
-                else if (item.IsHlsStream || item.EffectiveUrl.Contains(".m3u8", StringComparison.OrdinalIgnoreCase))
+                else if (engineName == "HLS")
                 {
                     await _hlsEngine.DownloadAsync(
                         item, Settings, _globalThrottler, itemThrottler,
@@ -290,17 +304,24 @@ public sealed class DownloadManager : IAsyncDisposable
             {
                 item.Status = DownloadStatus.Paused;
                 item.SpeedBytesPerSec = 0;
+                DiagnosticLogger.LogItem(item, "Manager", "İndirme durduruldu (Cancelled).");
             }
             catch (Exception ex)
             {
+                engineException = ex;
                 item.Status = DownloadStatus.Error;
                 item.SpeedBytesPerSec = 0;
                 item.ErrorMessage = ex.Message;
+                DiagnosticLogger.LogException("Manager", ex, item, "Motor beklenmeyen hata ile durdu");
             }
             finally
             {
                 _activeCts.TryRemove(itemId, out _);
                 cts.Dispose();
+                if (item.Status == DownloadStatus.Error)
+                    DiagnosticLogger.WriteFailureDump(item, Settings, engineException);
+                else if (item.Status == DownloadStatus.Completed)
+                    DiagnosticLogger.LogItem(item, "Manager", $"Tamamlandı | FileName={item.FileName} | Bytes={item.TotalBytes} | Sha256={item.Sha256 ?? "-"}");
                 SaveDownloads();
                 DownloadUpdated?.Invoke(item);
 

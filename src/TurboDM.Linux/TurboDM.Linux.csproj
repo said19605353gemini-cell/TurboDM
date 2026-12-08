@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>TurboDM</AssemblyName>
     <RootNamespace>TurboDM.Linux</RootNamespace>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 

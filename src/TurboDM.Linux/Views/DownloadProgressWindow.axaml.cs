@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using TurboDM.Core.Models;
@@ -20,6 +21,8 @@ public partial class DownloadProgressWindow : Window
     private readonly ObservableCollection<SegmentRowViewModel> _segmentRows = [];
     private readonly DispatcherTimer _uiTimer;
     private bool _syncingConnCombo;
+    private int _lastLoggedTraceCount = -1;
+    private DownloadStatus? _lastLoggedStatus;
 
     public DownloadProgressWindow()
     {
@@ -96,6 +99,19 @@ public partial class DownloadProgressWindow : Window
         EtaValueText.Text = _item.Status == DownloadStatus.Downloading
             ? CategoryClassifier.FormatEta(_item.EtaSeconds)
             : "--";
+
+        bool hasErr = _item.Status == DownloadStatus.Error && !string.IsNullOrWhiteSpace(_item.ErrorMessage);
+        ErrorBanner.IsVisible = hasErr;
+        if (hasErr)
+            ErrorBannerText.Text = _item.ErrorMessage!;
+
+        int traceCount = _item.GetDiagnosticSnapshot().Count;
+        if (_lastLoggedTraceCount != traceCount || _lastLoggedStatus != _item.Status)
+        {
+            _lastLoggedTraceCount = traceCount;
+            _lastLoggedStatus = _item.Status;
+            RefreshDiagnosticView();
+        }
 
         var segSnapshot = _item.Segments.ToList();
         SegmentMapBar.UpdateState(segSnapshot, _item.TotalBytes, _item.IsHlsStream);
@@ -219,6 +235,49 @@ public partial class DownloadProgressWindow : Window
 
     private void OpenFileBtn_Click(object? sender, RoutedEventArgs e) =>
         LinuxDesktopService.OpenFile(_item.DestinationPath);
+
+    private void RefreshDiagnosticView()
+    {
+        if (DiagnosticLogBox is null) return;
+        DiagnosticLogBox.Text = DiagnosticLogger.BuildItemDumpText(_item, _manager.Settings);
+        DumpPathText.Text = !string.IsNullOrWhiteSpace(_item.LastDumpPath)
+            ? $"Hata Dökümü: {_item.LastDumpPath}"
+            : $"Günlük Log: {DiagnosticLogger.CurrentLogFilePath}";
+    }
+
+    private void OpenDiagnosticTab_Click(object? sender, RoutedEventArgs e)
+    {
+        RefreshDiagnosticView();
+        ProgressTabs.SelectedItem = DiagnosticTab;
+    }
+
+    private async void CopyLogBtn_Click(object? sender, RoutedEventArgs e)
+    {
+        var dump = DiagnosticLogger.BuildItemDumpText(_item, _manager.Settings);
+        if (Clipboard is not null)
+        {
+            try
+            {
+                await Clipboard.SetTextAsync(dump);
+                CopyLogBtn.Content = "Kopyalandı ✓";
+            }
+            catch { }
+        }
+    }
+
+    private void SaveDumpBtn_Click(object? sender, RoutedEventArgs e)
+    {
+        var path = DiagnosticLogger.WriteFailureDump(_item, _manager.Settings, reason: "UserManualDump");
+        RefreshDiagnosticView();
+        if (!string.IsNullOrWhiteSpace(path))
+            LinuxDesktopService.OpenContainingFolder(path);
+    }
+
+    private void OpenLogsDirBtn_Click(object? sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(DiagnosticLogger.LogsDirectory);
+        LinuxDesktopService.OpenFolder(DiagnosticLogger.LogsDirectory);
+    }
 
     private void HideBtn_Click(object? sender, RoutedEventArgs e) => Close();
 }

@@ -57,6 +57,36 @@ public sealed class DownloadItem
     public string? TransientStatusDetail { get; set; }
 
     [JsonIgnore]
+    public string? LastDumpPath { get; set; }
+
+    [JsonIgnore]
+    private readonly List<string> _diagnosticLog = [];
+
+    [JsonIgnore]
+    private readonly Lock _diagnosticLock = new();
+
+    public void AppendDiagnostic(string entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry))
+            return;
+
+        lock (_diagnosticLock)
+        {
+            if (_diagnosticLog.Count >= 300)
+                _diagnosticLog.RemoveAt(0);
+            _diagnosticLog.Add(entry);
+        }
+    }
+
+    public List<string> GetDiagnosticSnapshot()
+    {
+        lock (_diagnosticLock)
+        {
+            return [.. _diagnosticLog];
+        }
+    }
+
+    [JsonIgnore]
     public double? EtaSeconds => SpeedBytesPerSec > 1 && TotalBytes > 0 && DownloadedBytes < TotalBytes
         ? (TotalBytes - DownloadedBytes) / SpeedBytesPerSec
         : null;
