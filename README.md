@@ -43,18 +43,18 @@ TurboDM/
 
 ---
 
-### Hazır Sürüm (Son Kullanıcı İçin — v1.2.2)
+### Hazır Sürüm (Son Kullanıcı İçin — v1.2.3)
 
 #### Windows (`TurboDM-Windows.zip`)
 1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `TurboDM-Windows.zip` dosyasını indirip bir klasöre çıkarın.
 2. `TurboDM.exe` dosyasını çalıştırın.
 3. Uygulama içinde **Tarayıcı Eklentisi** butonuna tıklayarak Chrome/Edge kurulum sihirbazını izleyin (`TarayiciEklentisi` klasörünü seçin veya sürükleyip bırakın).
 
-#### Debian / Ubuntu Linux (`turbodm_1.2.2_amd64.deb`)
-1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `turbodm_1.2.2_amd64.deb` dosyasını indirin.
+#### Debian / Ubuntu Linux (`turbodm_1.2.3_amd64.deb`)
+1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases) sayfasından `turbodm_1.2.3_amd64.deb` dosyasını indirin.
 2. Terminalden kurun:
    ```bash
-   sudo apt install ./turbodm_1.2.2_amd64.deb
+   sudo apt install ./turbodm_1.2.3_amd64.deb
    ```
 3. Uygulama menüsünden **TurboDM**'yi açın veya terminalden `turbodm` yazın.
    - Eklenti dosyaları `/usr/share/turbodm/TarayiciEklentisi` yoluna kurulur (**Tarayıcı Eklentisi** sihirbazı otomatik açar).
@@ -107,7 +107,7 @@ src/TurboDM.App/bin/Release/net10.0-windows/TurboDM.exe
 Her `v*` sürümü `.github/workflows/release.yml` üzerinden temiz GitHub Actions sunucularında derlenir, `actions/attest-build-provenance` ile kriptografik olarak imzalanır ve `SHA256SUMS.txt` ile yayımlanır. Herhangi bir indirilen sürümü doğrulamak için:
 ```bash
 gh attestation verify TurboDM-Windows.zip --owner said19605353gemini-cell
-gh attestation verify turbodm_1.2.2_amd64.deb --owner said19605353gemini-cell
+gh attestation verify turbodm_1.2.3_amd64.deb --owner said19605353gemini-cell
 ```
 
 ### 2. Ücretsiz Windows Güvenilir Kod İmzalama (SignPath Foundation)
@@ -121,5 +121,7 @@ Windows SmartScreen / Defender uyarılarını kaldırmak için açık kaynak pro
    - *(Opsiyonel Variable)* `SIGNPATH_PROJECT_SLUG`: Proje adınız `TurboDM` dışında ise
 5. Bundan sonraki her yeni sürüm (`git tag vX.Y.Z && git push origin vX.Y.Z`) otomatik olarak imzalanır.
 
-### 3. Microsoft Defender Yanlış Pozitif (False Positive) Bildirimi
-Yeni sürüm yayınlandıktan sonra Microsoft Security Intelligence sayfasından ([wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission)) **Software developer** seçerek `TurboDM-Windows.zip` dosyasını taratıp güvenlik tanımlarını güncelletebilirsiniz.
+### 3. Antivirüs Yanlış Pozitif (False Positive) Bildirimi (Microsoft Defender & Avira)
+Yeni sürüm yayınlandıktan sonra yanlış uyarı oluşursa:
+- **Microsoft Defender**: [wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission) sayfasından **Software developer** seçerek `TurboDM-Windows.zip` / `TurboDM.exe` dosyasını gönderin.
+- **Avira**: [avira.com/en/analysis/submit-file](https://www.avira.com/en/analysis/submit-file) formundan **Suspected False Positive** seçerek taratın.

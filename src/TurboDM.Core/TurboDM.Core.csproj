@@ -4,5 +4,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
+    <Version>1.2.3</Version>
+    <Product>TurboDM Core Engine</Product>
+    <Company>TurboDM Open Source Project</Company>
+    <Authors>SaidNurs</Authors>
+    <Copyright>Copyright (c) 2026 SaidNurs (MIT License)</Copyright>
+    <RepositoryUrl>https://github.com/said19605353gemini-cell/TurboDM</RepositoryUrl>
   </PropertyGroup>
 </Project>

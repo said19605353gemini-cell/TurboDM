@@ -621,6 +621,7 @@ await RunTestAsync("11. Pause download, raise connections from 4 to 16, and resu
     dm.UpdateSettings(s);
 
     var item = dm.AddDownload($"http://127.0.0.1:{serverPort}/large_slow.bin", "boost_conn.bin", maxConnections: 4, startImmediately: false);
+    dm.SetItemSpeedLimit(item.Id, 256 * 1024); // Cap initial speed so >= 2.8 MB remains after pause
     var pausedTcs = new TaskCompletionSource();
     bool pauseOnce = false;
     dm.DownloadUpdated += upd =>
@@ -641,6 +642,7 @@ await RunTestAsync("11. Pause download, raise connections from 4 to 16, and resu
     // Cannot change while active; CAN change while paused (4 -> 16)
     Assert(dm.UpdateItemMaxConnections(item.Id, 16), "Failed to update MaxConnections while paused");
     Assert(item.MaxConnections == 16, "MaxConnections not updated to 16");
+    dm.SetItemSpeedLimit(item.Id, 0);
 
     item.FinalUrl = $"http://127.0.0.1:{serverPort}/large.bin";
     var doneTcs = new TaskCompletionSource();

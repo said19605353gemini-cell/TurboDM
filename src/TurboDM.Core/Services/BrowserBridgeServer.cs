@@ -123,7 +123,7 @@ public sealed class BrowserBridgeServer : IAsyncDisposable
                 await WriteJsonAsync(resp, HttpStatusCode.OK, new
                 {
                     app = "TurboDM",
-                    version = "1.2.2",
+                    version = "1.2.3",
                     status = "ok",
                     activeCount = active,
                     totalSpeedBps = speed,

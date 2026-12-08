@@ -9,7 +9,16 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>TurboDM</AssemblyName>
     <RootNamespace>TurboDM.App</RootNamespace>
-    <Version>1.2.2</Version>
+    <Version>1.2.3</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>TurboDM Download Manager</Product>
+    <Company>TurboDM Open Source Project</Company>
+    <Authors>SaidNurs</Authors>
+    <Description>Multi-connection open-source download manager for Windows</Description>
+    <Copyright>Copyright (c) 2026 SaidNurs (MIT License)</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/said19605353gemini-cell/TurboDM</RepositoryUrl>
   </PropertyGroup>
 
   <ItemGroup>

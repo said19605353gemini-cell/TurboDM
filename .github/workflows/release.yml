@@ -9,7 +9,7 @@ on:
       version:
         description: 'Sürüm numarası (ör. 1.2.3)'
         required: false
-        default: '1.2.2'
+        default: '1.2.3'
       create_release:
         description: 'GitHub Release olarak yayınla'
         type: boolean
