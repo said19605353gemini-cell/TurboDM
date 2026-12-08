@@ -10,7 +10,7 @@ namespace TurboDM.Core.Services;
 
 public sealed class SegmentedDownloadEngine
 {
-    private const long MinDynamicSplitSize = 256 * 1024; // 256 KB
+    private const long MinDynamicSplitSize = MinInitialSegmentSize * 2; // 128 KB
     private const long MinInitialSegmentSize = 64 * 1024; // 64 KB
     private const int ReadBufferSize = 32 * 1024;
 
@@ -135,30 +135,161 @@ public sealed class SegmentedDownloadEngine
         }
 
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var monitorTask = RunMonitorLoopAsync(item, metaPath, segmentLock, onProgress, linkedCts.Token);
 
-        int workerCount = item.IsResumable && item.TotalBytes > 0
-            ? Math.Clamp(item.MaxConnections, 1, 32)
-            : 1;
+        int GetDesiredWorkerCount() =>
+            item.IsResumable && item.TotalBytes > 0
+                ? Math.Clamp(item.MaxConnections, 1, 32)
+                : 1;
 
-        DiagnosticLogger.LogItem(item, "Segmented",
-            $"Motor çalışıyor | Resuming={isResumingExisting} | Resumable={item.IsResumable} | TotalBytes={item.TotalBytes} | Workers={workerCount} | Segments={item.Segments.Count}");
-
+        var workerLock = new Lock();
+        var workers = new Dictionary<int, (CancellationTokenSource Cts, Task Task, bool CancelRequested)>();
+        var allDoneTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int nextWorkerId = 0;
+        bool shuttingDown = false;
         Exception? fatalError = null;
+
+        bool HasPendingWorkLocked()
+        {
+            lock (segmentLock)
+            {
+                return item.Segments.Any(s =>
+                    s.Status == SegmentStatus.Pending &&
+                    (s.EndByte < 0 || s.RemainingBytes > 0));
+            }
+        }
+
+        void SpawnWorkerLocked()
+        {
+            int workerId = ++nextWorkerId;
+            var workerCts = CancellationTokenSource.CreateLinkedTokenSource(linkedCts.Token);
+
+            var task = Task.Run(async () =>
+            {
+                try
+                {
+                    await RunWorkerAsync(
+                        item, settings, client, fileHandle,
+                        globalThrottler, itemThrottler,
+                        segmentLock, inFlightEnd,
+                        linkedCts.Token, workerCts.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (linkedCts.IsCancellationRequested || workerCts.IsCancellationRequested)
+                {
+                }
+                catch (Exception ex)
+                {
+                    lock (workerLock)
+                    {
+                        fatalError ??= ex;
+                        shuttingDown = true;
+                    }
+                    await linkedCts.CancelAsync().ConfigureAwait(false);
+                }
+                finally
+                {
+                    bool shouldCheckCompletion = false;
+                    bool shouldRespawnPending = false;
+                    bool wasScaleDown = !linkedCts.IsCancellationRequested && workerCts.IsCancellationRequested;
+
+                    lock (workerLock)
+                    {
+                        workers.Remove(workerId);
+                        int remainingActive = workers.Values.Count(w => !w.CancelRequested);
+
+                        if (shuttingDown || linkedCts.IsCancellationRequested || fatalError is not null)
+                        {
+                            shouldCheckCompletion = workers.Count == 0;
+                        }
+                        else if (workers.Count == 0 || (wasScaleDown && remainingActive < GetDesiredWorkerCount()))
+                        {
+                            shouldRespawnPending = HasPendingWorkLocked();
+                            shouldCheckCompletion = workers.Count == 0 && !shouldRespawnPending;
+                        }
+                    }
+
+                    workerCts.Dispose();
+
+                    if (shouldRespawnPending)
+                        ReconcileWorkers(allowSplitWithoutPending: false);
+                    else if (shouldCheckCompletion)
+                        allDoneTcs.TrySetResult();
+                }
+            }, CancellationToken.None);
+
+            workers[workerId] = (workerCts, task, false);
+        }
+
+        void ReconcileWorkers(bool allowSplitWithoutPending)
+        {
+            List<CancellationTokenSource>? toCancel = null;
+
+            lock (workerLock)
+            {
+                if (shuttingDown || linkedCts.IsCancellationRequested)
+                    return;
+
+                int desired = GetDesiredWorkerCount();
+                int activeCount = workers.Values.Count(w => !w.CancelRequested);
+
+                if (activeCount < desired)
+                {
+                    bool canSpawn = allowSplitWithoutPending || HasPendingWorkLocked();
+                    if (canSpawn)
+                    {
+                        int toSpawn = desired - activeCount;
+                        for (int i = 0; i < toSpawn; i++)
+                            SpawnWorkerLocked();
+                    }
+                }
+                else if (activeCount > desired)
+                {
+                    int excess = activeCount - desired;
+                    foreach (var key in workers.Keys.OrderByDescending(k => k))
+                    {
+                        if (excess == 0)
+                            break;
+                        var entry = workers[key];
+                        if (entry.CancelRequested)
+                            continue;
+                        workers[key] = (entry.Cts, entry.Task, true);
+                        toCancel ??= [];
+                        toCancel.Add(entry.Cts);
+                        excess--;
+                    }
+                }
+            }
+
+            if (toCancel is not null)
+            {
+                foreach (var wCts in toCancel)
+                {
+                    try { wCts.Cancel(); } catch { }
+                }
+            }
+        }
+
+        void OnMaxConnectionsChanged(int newMax)
+        {
+            DiagnosticLogger.LogItem(item, "Segmented", $"Bağlantı sayısı canlı güncellendi: {newMax}");
+            ReconcileWorkers(allowSplitWithoutPending: true);
+        }
+
+        item.MaxConnectionsChanged += OnMaxConnectionsChanged;
+
+        var monitorTask = RunMonitorLoopAsync(
+            item, metaPath, segmentLock, onProgress,
+            () => ReconcileWorkers(allowSplitWithoutPending: false),
+            linkedCts.Token);
+
+        int initialWorkers = GetDesiredWorkerCount();
+        DiagnosticLogger.LogItem(item, "Segmented",
+            $"Motor çalışıyor | Resuming={isResumingExisting} | Resumable={item.IsResumable} | TotalBytes={item.TotalBytes} | Workers={initialWorkers} | Segments={item.Segments.Count}");
 
         try
         {
-            var workers = new Task[workerCount];
-            for (int w = 0; w < workerCount; w++)
-            {
-                workers[w] = RunWorkerAsync(
-                    item, settings, client, fileHandle,
-                    globalThrottler, itemThrottler,
-                    segmentLock, inFlightEnd,
-                    linkedCts.Token);
-            }
-
-            await Task.WhenAll(workers).ConfigureAwait(false);
+            using var cancelReg = linkedCts.Token.Register(() => allDoneTcs.TrySetResult());
+            ReconcileWorkers(allowSplitWithoutPending: true);
+            await allDoneTcs.Task.ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -166,11 +297,24 @@ public sealed class SegmentedDownloadEngine
         }
         catch (Exception ex)
         {
-            fatalError = ex;
+            fatalError ??= ex;
         }
         finally
         {
+            item.MaxConnectionsChanged -= OnMaxConnectionsChanged;
+            lock (workerLock) { shuttingDown = true; }
             await linkedCts.CancelAsync().ConfigureAwait(false);
+
+            Task[] remainingTasks;
+            lock (workerLock)
+            {
+                remainingTasks = [.. workers.Values.Select(w => w.Task)];
+            }
+            if (remainingTasks.Length > 0)
+            {
+                try { await Task.WhenAll(remainingTasks).ConfigureAwait(false); } catch { }
+            }
+
             try { await monitorTask.ConfigureAwait(false); } catch { }
         }
 
@@ -327,9 +471,10 @@ public sealed class SegmentedDownloadEngine
         SpeedThrottler itemThrottler,
         Lock segmentLock,
         Dictionary<int, long> inFlightEnd,
-        CancellationToken ct)
+        CancellationToken mainCt,
+        CancellationToken workerCt)
     {
-        while (!ct.IsCancellationRequested)
+        while (!mainCt.IsCancellationRequested && !workerCt.IsCancellationRequested)
         {
             SegmentInfo? seg = AcquireNextOrSplitSegment(item, segmentLock, inFlightEnd);
             if (seg is null)
@@ -337,7 +482,8 @@ public sealed class SegmentedDownloadEngine
 
             await DownloadSegmentWithRetryAsync(
                 item, seg, settings, client, fileHandle,
-                globalThrottler, itemThrottler, segmentLock, inFlightEnd, ct).ConfigureAwait(false);
+                globalThrottler, itemThrottler, segmentLock, inFlightEnd,
+                mainCt, workerCt).ConfigureAwait(false);
         }
     }
 
@@ -413,15 +559,28 @@ public sealed class SegmentedDownloadEngine
         SpeedThrottler itemThrottler,
         Lock segmentLock,
         Dictionary<int, long> inFlightEnd,
-        CancellationToken ct)
+        CancellationToken mainCt,
+        CancellationToken workerCt)
     {
         int maxRetries = Math.Clamp(settings.MaxRetries, 0, 20);
         int attempt = 0;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(ReadBufferSize);
 
+        void ReturnSegmentAsPendingIfIncomplete()
+        {
+            lock (segmentLock)
+            {
+                if (seg.Status != SegmentStatus.Completed && seg.Status != SegmentStatus.Error)
+                {
+                    seg.Status = SegmentStatus.Pending;
+                    seg.SpeedBytesPerSec = 0;
+                }
+            }
+        }
+
         try
         {
-            while (!ct.IsCancellationRequested)
+            while (!mainCt.IsCancellationRequested && !workerCt.IsCancellationRequested)
             {
                 long startOffset;
                 long endOffset;
@@ -449,7 +608,7 @@ public sealed class SegmentedDownloadEngine
                     else if (item.IsResumable && startOffset > 0)
                         req.Headers.Range = new RangeHeaderValue(startOffset, null);
 
-                    using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                    using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, workerCt).ConfigureAwait(false);
                     if (!resp.IsSuccessStatusCode && resp.StatusCode != HttpStatusCode.PartialContent)
                         throw new HttpRequestException($"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}");
 
@@ -472,11 +631,11 @@ public sealed class SegmentedDownloadEngine
                         seg.Status = SegmentStatus.Downloading;
                     }
 
-                    await using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+                    await using var stream = await resp.Content.ReadAsStreamAsync(workerCt).ConfigureAwait(false);
 
-                    while (!ct.IsCancellationRequested)
+                    while (!mainCt.IsCancellationRequested && !workerCt.IsCancellationRequested)
                     {
-                        int read = await stream.ReadAsync(buffer.AsMemory(0, ReadBufferSize), ct).ConfigureAwait(false);
+                        int read = await stream.ReadAsync(buffer.AsMemory(0, ReadBufferSize), workerCt).ConfigureAwait(false);
                         if (read == 0)
                             break;
 
@@ -506,11 +665,11 @@ public sealed class SegmentedDownloadEngine
                         }
 
                         if (itemThrottler.BytesPerSecond > 0)
-                            await itemThrottler.ThrottleAsync(writeLen, ct).ConfigureAwait(false);
+                            await itemThrottler.ThrottleAsync(writeLen, workerCt).ConfigureAwait(false);
                         if (globalThrottler.BytesPerSecond > 0)
-                            await globalThrottler.ThrottleAsync(writeLen, ct).ConfigureAwait(false);
+                            await globalThrottler.ThrottleAsync(writeLen, workerCt).ConfigureAwait(false);
 
-                        await RandomAccess.WriteAsync(fileHandle, buffer.AsMemory(0, writeLen), writeOffset, ct).ConfigureAwait(false);
+                        await RandomAccess.WriteAsync(fileHandle, buffer.AsMemory(0, writeLen), writeOffset, mainCt).ConfigureAwait(false);
 
                         lock (segmentLock)
                         {
@@ -522,6 +681,12 @@ public sealed class SegmentedDownloadEngine
                                 return;
                             }
                         }
+                    }
+
+                    if (!mainCt.IsCancellationRequested && workerCt.IsCancellationRequested)
+                    {
+                        ReturnSegmentAsPendingIfIncomplete();
+                        return;
                     }
 
                     // Stream ended naturally
@@ -537,9 +702,14 @@ public sealed class SegmentedDownloadEngine
 
                     throw new IOException("Bağlantı veri tamamlanmadan kapandı.");
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                catch (OperationCanceledException) when (mainCt.IsCancellationRequested)
                 {
                     throw;
+                }
+                catch (OperationCanceledException) when (workerCt.IsCancellationRequested)
+                {
+                    ReturnSegmentAsPendingIfIncomplete();
+                    return;
                 }
                 catch (Exception ex)
                 {
@@ -563,9 +733,20 @@ public sealed class SegmentedDownloadEngine
                     }
 
                     int delayMs = Math.Min(8000, 500 * (1 << Math.Min(attempt - 1, 4)));
-                    await Task.Delay(delayMs, ct).ConfigureAwait(false);
+                    try
+                    {
+                        await Task.Delay(delayMs, workerCt).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!mainCt.IsCancellationRequested && workerCt.IsCancellationRequested)
+                    {
+                        ReturnSegmentAsPendingIfIncomplete();
+                        return;
+                    }
                 }
             }
+
+            if (!mainCt.IsCancellationRequested && workerCt.IsCancellationRequested)
+                ReturnSegmentAsPendingIfIncomplete();
         }
         finally
         {
@@ -579,6 +760,7 @@ public sealed class SegmentedDownloadEngine
         string metaPath,
         Lock segmentLock,
         Action<DownloadItem>? onProgress,
+        Action? onTick,
         CancellationToken ct)
     {
         var lastSegBytes = new Dictionary<int, long>();
@@ -622,6 +804,7 @@ public sealed class SegmentedDownloadEngine
                     lastSaveTick = now;
                 }
 
+                onTick?.Invoke();
                 onProgress?.Invoke(item);
             }
         }

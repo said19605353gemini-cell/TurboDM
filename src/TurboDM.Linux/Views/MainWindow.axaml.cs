@@ -329,7 +329,10 @@ public partial class MainWindow : Window
             CookieHeader = req.Cookie,
             CustomHeaders = req.Headers
         };
-        await dlg.ShowDialog(this);
+        if (IsVisible && WindowState != WindowState.Minimized && IsActive)
+            await dlg.ShowDialog(this);
+        else
+            dlg.Show();
     }
 
     private async void OnExternalGrabRequested(ExternalGrabRequest req)
@@ -354,7 +357,10 @@ public partial class MainWindow : Window
         }
 
         var dlg = new AddDownloadDialog(_manager, initialUrl);
-        await dlg.ShowDialog(this);
+        if (IsVisible && WindowState != WindowState.Minimized && IsActive)
+            await dlg.ShowDialog(this);
+        else
+            dlg.Show();
     }
 
     private void OpenProgressWindow(DownloadItem item)
@@ -367,6 +373,13 @@ public partial class MainWindow : Window
 
         var win = new DownloadProgressWindow(_manager, item);
         win.Closed += (_, _) => _progressWindows.Remove(item.Id);
+        win.Opened += async (_, _) =>
+        {
+            win.Topmost = true;
+            win.Activate();
+            await Task.Delay(180);
+            win.Topmost = false;
+        };
         _progressWindows[item.Id] = win;
         win.Show();
     }

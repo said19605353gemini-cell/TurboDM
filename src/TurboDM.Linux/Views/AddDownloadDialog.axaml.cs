@@ -47,6 +47,14 @@ public partial class AddDownloadDialog : Window
         _preferAudioOnly = audioOnly;
         _preferredQuality = preferredQuality;
 
+        Opened += async (_, _) =>
+        {
+            Topmost = true;
+            Activate();
+            await Task.Delay(180);
+            Topmost = false;
+        };
+
         var queues = _manager.GetQueuesSnapshot();
         QueueCombo.ItemsSource = queues;
         QueueCombo.SelectedIndex = 0;

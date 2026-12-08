@@ -59,6 +59,10 @@ public sealed class DownloadItem
     [JsonIgnore]
     public string? LastDumpPath { get; set; }
 
+    public event Action<int>? MaxConnectionsChanged;
+
+    internal void NotifyMaxConnectionsChanged() => MaxConnectionsChanged?.Invoke(MaxConnections);
+
     [JsonIgnore]
     private readonly List<string> _diagnosticLog = [];
 

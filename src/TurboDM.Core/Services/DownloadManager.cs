@@ -108,12 +108,19 @@ public sealed class DownloadManager : IAsyncDisposable
     {
         var item = GetItem(itemId);
         if (item is null) return false;
-        if (_activeCts.ContainsKey(itemId) ||
-            item.Status is DownloadStatus.Downloading or DownloadStatus.Probing or DownloadStatus.Merging)
+        if (item.Status == DownloadStatus.Completed)
+            return false;
+        if (item.Status is DownloadStatus.Downloading or DownloadStatus.Merging &&
+            !item.IsResumable && !item.IsHlsStream && !item.IsVideoPage && item.Segments.Count > 0)
             return false;
 
-        item.MaxConnections = Math.Clamp(maxConnections, 1, 32);
-        DiagnosticLogger.LogItem(item, "Manager", $"Bağlantı sayısı güncellendi -> {item.MaxConnections}");
+        int clamped = Math.Clamp(maxConnections, 1, 32);
+        if (item.MaxConnections == clamped)
+            return true;
+
+        item.MaxConnections = clamped;
+        DiagnosticLogger.LogItem(item, "Manager", $"Bağlantı sayısı güncellendi -> {item.MaxConnections} (Durum={item.Status})");
+        item.NotifyMaxConnectionsChanged();
         SaveDownloads();
         DownloadUpdated?.Invoke(item);
         return true;

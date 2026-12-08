@@ -3,7 +3,7 @@
         x:Class="TurboDM.Linux.Views.AddDownloadDialog"
         Width="560" SizeToContent="Height"
         CanResize="False"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         Title="Yeni İndirme - TurboDM">
     <StackPanel Margin="20" Spacing="10">
         <TextBlock Text="İndirme Bağlantısı (Link)" FontWeight="SemiBold" Opacity="0.8"/>

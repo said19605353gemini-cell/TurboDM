@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Sürüm numarası (ör. 1.2.3)'
+        description: 'Sürüm numarası (ör. 1.2.4)'
         required: false
-        default: '1.2.3'
+        default: '1.2.4'
       create_release:
         description: 'GitHub Release olarak yayınla'
         type: boolean

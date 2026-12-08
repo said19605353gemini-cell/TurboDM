@@ -96,12 +96,126 @@ public sealed partial class HlsDownloadEngine
             }
             Interlocked.Exchange(ref totalDownloadedBytes, totalDownloadedBytes);
 
-            int maxWorkers = Math.Clamp(item.MaxConnections, 1, 16);
             int nextIdx = 0;
             long lastBytes = totalDownloadedBytes;
             long lastTick = Environment.TickCount64;
 
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var workerLock = new Lock();
+            int activeWorkerCount = 0;
+            var allWorkersDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            async Task RunHlsWorkerAsync()
+            {
+                try
+                {
+                    while (!ct.IsCancellationRequested)
+                    {
+                        lock (workerLock)
+                        {
+                            int desired = Math.Clamp(item.MaxConnections, 1, 32);
+                            if (activeWorkerCount > desired)
+                            {
+                                return;
+                            }
+                        }
+
+                        int idx = Interlocked.Increment(ref nextIdx) - 1;
+                        if (idx >= entries.Count)
+                            return;
+
+                        var segFile = GetSegFilePath(workDir, idx);
+                        if (File.Exists(segFile))
+                        {
+                            item.Segments[idx].Status = SegmentStatus.Completed;
+                            item.Segments[idx].DownloadedBytes = 1;
+                            continue;
+                        }
+
+                        var entry = entries[idx];
+                        item.Segments[idx].Status = SegmentStatus.Downloading;
+
+                        byte[] data = await DownloadBytesWithRetryAsync(client, entry.Url, item, settings, ct).ConfigureAwait(false);
+
+                        if (itemThrottler.BytesPerSecond > 0)
+                            await itemThrottler.ThrottleAsync(data.Length, ct).ConfigureAwait(false);
+                        if (globalThrottler.BytesPerSecond > 0)
+                            await globalThrottler.ThrottleAsync(data.Length, ct).ConfigureAwait(false);
+
+                        if (!string.IsNullOrEmpty(entry.KeyUrl))
+                        {
+                            byte[] aesKey;
+                            await keyLock.WaitAsync(ct).ConfigureAwait(false);
+                            try
+                            {
+                                if (!keyCache.TryGetValue(entry.KeyUrl, out aesKey!))
+                                {
+                                    aesKey = await DownloadBytesWithRetryAsync(client, entry.KeyUrl, item, settings, ct).ConfigureAwait(false);
+                                    keyCache[entry.KeyUrl] = aesKey;
+                                }
+                            }
+                            finally
+                            {
+                                keyLock.Release();
+                            }
+
+                            var iv = entry.ExplicitIv ?? CreateSequenceIv(entry.SequenceNumber);
+                            data = DecryptAes128Cbc(data, aesKey, iv);
+                        }
+
+                        var tmpSeg = segFile + ".tmp";
+                        await File.WriteAllBytesAsync(tmpSeg, data, ct).ConfigureAwait(false);
+                        File.Move(tmpSeg, segFile, overwrite: true);
+
+                        Interlocked.Add(ref totalDownloadedBytes, data.Length);
+                        item.Segments[idx].DownloadedBytes = 1;
+                        item.Segments[idx].Status = SegmentStatus.Completed;
+                    }
+                }
+                catch (Exception ex) when (!ct.IsCancellationRequested)
+                {
+                    allWorkersDone.TrySetException(ex);
+                }
+                finally
+                {
+                    bool respawnOne = false;
+                    lock (workerLock)
+                    {
+                        activeWorkerCount--;
+                        if (activeWorkerCount == 0)
+                        {
+                            if (!ct.IsCancellationRequested && !linkedCts.IsCancellationRequested && Volatile.Read(ref nextIdx) < entries.Count)
+                                respawnOne = true;
+                            else
+                                allWorkersDone.TrySetResult();
+                        }
+                    }
+                    if (respawnOne)
+                        ReconcileHlsWorkers();
+                }
+            }
+
+            void ReconcileHlsWorkers()
+            {
+                lock (workerLock)
+                {
+                    if (ct.IsCancellationRequested || linkedCts.IsCancellationRequested || allWorkersDone.Task.IsCompleted)
+                        return;
+
+                    int desired = Math.Clamp(item.MaxConnections, 1, 32);
+                    int remainingEstimate = Math.Max(0, entries.Count - Volatile.Read(ref nextIdx));
+                    int target = Math.Min(desired, Math.Max(1, remainingEstimate));
+                    while (activeWorkerCount < target && Volatile.Read(ref nextIdx) < entries.Count)
+                    {
+                        activeWorkerCount++;
+                        _ = Task.Run(RunHlsWorkerAsync, CancellationToken.None);
+                    }
+                }
+            }
+
+            void OnHlsConnChanged(int _) => ReconcileHlsWorkers();
+            item.MaxConnectionsChanged += OnHlsConnChanged;
+
             var monitorTask = Task.Run(async () =>
             {
                 using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(300));
@@ -109,6 +223,8 @@ public sealed partial class HlsDownloadEngine
                 {
                     while (await timer.WaitForNextTickAsync(linkedCts.Token).ConfigureAwait(false))
                     {
+                        ReconcileHlsWorkers();
+
                         long now = Environment.TickCount64;
                         double dt = Math.Max(0.05, (now - lastTick) / 1000.0);
                         lastTick = now;
@@ -126,70 +242,14 @@ public sealed partial class HlsDownloadEngine
                 catch (OperationCanceledException) { }
             }, CancellationToken.None);
 
-            async Task WorkerAsync()
-            {
-                while (!ct.IsCancellationRequested)
-                {
-                    int idx = Interlocked.Increment(ref nextIdx) - 1;
-                    if (idx >= entries.Count)
-                        return;
-
-                    var segFile = GetSegFilePath(workDir, idx);
-                    if (File.Exists(segFile))
-                    {
-                        item.Segments[idx].Status = SegmentStatus.Completed;
-                        item.Segments[idx].DownloadedBytes = 1;
-                        continue;
-                    }
-
-                    var entry = entries[idx];
-                    item.Segments[idx].Status = SegmentStatus.Downloading;
-
-                    byte[] data = await DownloadBytesWithRetryAsync(client, entry.Url, item, settings, ct).ConfigureAwait(false);
-
-                    if (itemThrottler.BytesPerSecond > 0)
-                        await itemThrottler.ThrottleAsync(data.Length, ct).ConfigureAwait(false);
-                    if (globalThrottler.BytesPerSecond > 0)
-                        await globalThrottler.ThrottleAsync(data.Length, ct).ConfigureAwait(false);
-
-                    if (!string.IsNullOrEmpty(entry.KeyUrl))
-                    {
-                        byte[] aesKey;
-                        await keyLock.WaitAsync(ct).ConfigureAwait(false);
-                        try
-                        {
-                            if (!keyCache.TryGetValue(entry.KeyUrl, out aesKey!))
-                            {
-                                aesKey = await DownloadBytesWithRetryAsync(client, entry.KeyUrl, item, settings, ct).ConfigureAwait(false);
-                                keyCache[entry.KeyUrl] = aesKey;
-                            }
-                        }
-                        finally
-                        {
-                            keyLock.Release();
-                        }
-
-                        var iv = entry.ExplicitIv ?? CreateSequenceIv(entry.SequenceNumber);
-                        data = DecryptAes128Cbc(data, aesKey, iv);
-                    }
-
-                    var tmpSeg = segFile + ".tmp";
-                    await File.WriteAllBytesAsync(tmpSeg, data, ct).ConfigureAwait(false);
-                    File.Move(tmpSeg, segFile, overwrite: true);
-
-                    Interlocked.Add(ref totalDownloadedBytes, data.Length);
-                    item.Segments[idx].DownloadedBytes = 1;
-                    item.Segments[idx].Status = SegmentStatus.Completed;
-                }
-            }
-
             try
             {
-                var tasks = Enumerable.Range(0, maxWorkers).Select(_ => WorkerAsync()).ToArray();
-                await Task.WhenAll(tasks).ConfigureAwait(false);
+                ReconcileHlsWorkers();
+                await allWorkersDone.Task.ConfigureAwait(false);
             }
             finally
             {
+                item.MaxConnectionsChanged -= OnHlsConnChanged;
                 await linkedCts.CancelAsync().ConfigureAwait(false);
                 try { await monitorTask.ConfigureAwait(false); } catch { }
             }

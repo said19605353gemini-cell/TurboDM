@@ -731,6 +731,70 @@ await RunTestAsync("13. DiagnosticLogger sanitization, trace logging & automatic
     }
 });
 
+await RunTestAsync("14. Live mid-download connection scale UP (2 -> 12) and scale DOWN (12 -> 2) with full integrity", async () =>
+{
+    var dir = Path.Combine(testRoot, "t14");
+    await using var dm = new DownloadManager(dir);
+    var s = dm.Settings;
+    s.DefaultSaveDirectory = Path.Combine(dir, "Downloads");
+    s.TempDirectory = Path.Combine(dir, "Temp");
+    s.UseCategorySubfolders = false;
+    dm.UpdateSettings(s);
+
+    var item = dm.AddDownload($"http://127.0.0.1:{serverPort}/large_slow.bin", "live_scale.bin", maxConnections: 2, startImmediately: false);
+    dm.SetItemSpeedLimit(item.Id, 384 * 1024);
+
+    var doneTcs = new TaskCompletionSource();
+    dm.DownloadCompleted += c => { if (c.Id == item.Id) doneTcs.TrySetResult(); };
+    dm.DownloadUpdated += upd => { if (upd.Id == item.Id && upd.Status == DownloadStatus.Error) doneTcs.TrySetResult(); };
+
+    dm.StartDownload(item.Id);
+
+    // 1. Wait for active downloading to begin
+    for (int i = 0; i < 80 && !(item.Status == DownloadStatus.Downloading && item.DownloadedBytes >= 32 * 1024); i++)
+        await Task.Delay(50);
+    Assert(item.Status == DownloadStatus.Downloading, $"Expected active Downloading state, got {item.Status}");
+
+    // 2. Scale UP live (2 -> 12) without pausing
+    Assert(dm.UpdateItemMaxConnections(item.Id, 12), "Live MaxConnections scale UP rejected");
+    Assert(item.MaxConnections == 12, $"Expected MaxConnections=12, got {item.MaxConnections}");
+
+    int maxSegCount = 0;
+    for (int i = 0; i < 80; i++)
+    {
+        try { maxSegCount = Math.Max(maxSegCount, item.Segments.Count); } catch { }
+        if (maxSegCount >= 8) break;
+        await Task.Delay(50);
+    }
+    Assert(maxSegCount >= 8, $"Expected live dynamic split >= 8 segments after scaling 2 -> 12, got {maxSegCount}");
+    Assert(item.Status == DownloadStatus.Downloading, $"Expected still Downloading after scale up, got {item.Status}");
+
+    // 3. Scale DOWN live (12 -> 2) without pausing
+    Assert(dm.UpdateItemMaxConnections(item.Id, 2), "Live MaxConnections scale DOWN rejected");
+    Assert(item.MaxConnections == 2, $"Expected MaxConnections=2, got {item.MaxConnections}");
+
+    int observedActiveAfterScaleDown = int.MaxValue;
+    for (int i = 0; i < 80; i++)
+    {
+        try
+        {
+            var snap = item.Segments.ToArray();
+            observedActiveAfterScaleDown = snap.Count(seg => seg.Status is SegmentStatus.Downloading or SegmentStatus.Connecting);
+            if (observedActiveAfterScaleDown <= 2 && item.Status == DownloadStatus.Downloading)
+                break;
+        }
+        catch { }
+        await Task.Delay(50);
+    }
+    Assert(observedActiveAfterScaleDown <= 2, $"Expected <= 2 active workers after live scale down, got {observedActiveAfterScaleDown}");
+
+    // 4. Release speed limit and verify complete file integrity
+    dm.SetItemSpeedLimit(item.Id, 0);
+    await Task.WhenAny(doneTcs.Task, Task.Delay(20000));
+    Assert(item.Status == DownloadStatus.Completed, $"Expected Completed after live scale up+down, got {item.Status}: {item.ErrorMessage}");
+    Assert(item.Sha256 == payloadLargeHash, "SHA-256 mismatch after live connection scaling!");
+});
+
 await serverCts.CancelAsync();
 server.Stop();
 try { await serverTask; } catch { }

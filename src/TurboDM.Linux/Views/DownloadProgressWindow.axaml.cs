@@ -139,21 +139,38 @@ public partial class DownloadProgressWindow : Window
         StartBtn.IsEnabled = !isRunning && !isCompleted;
         StopBtn.IsEnabled = isRunning;
 
-        bool canEditConnections = !isRunning && !isCompleted && (_item.IsResumable || _item.IsHlsStream || _item.IsVideoPage || _item.Segments.Count == 0);
+        bool canEditConnections = !isCompleted && (_item.IsResumable || _item.IsHlsStream || _item.IsVideoPage || !isRunning || _item.Segments.Count == 0);
         ConnectionsCombo.IsEnabled = canEditConnections;
         DecreaseConnBtn.IsEnabled = canEditConnections && _item.MaxConnections > 1;
         IncreaseConnBtn.IsEnabled = canEditConnections && _item.MaxConnections < 32;
 
-        if (isRunning)
-            ConnHintText.Text = "Değiştirmek için önce Durdur'a basın";
-        else if (isCompleted)
+        if (!ConnectionsCombo.IsDropDownOpen &&
+            (ConnectionsCombo.SelectedItem is not int selConn || selConn != _item.MaxConnections))
+        {
+            _syncingConnCombo = true;
+            if (ConnectionsCombo.ItemsSource is List<int> list && !list.Contains(_item.MaxConnections))
+            {
+                list.Add(_item.MaxConnections);
+                list.Sort();
+                ConnectionsCombo.ItemsSource = null;
+                ConnectionsCombo.ItemsSource = list;
+            }
+            ConnectionsCombo.SelectedItem = _item.MaxConnections;
+            _syncingConnCombo = false;
+        }
+
+        if (isCompleted)
             ConnHintText.Text = "İndirme tamamlandı";
         else if (!canEditConnections)
             ConnHintText.Text = "Bu sunucu tek bağlantıyı destekliyor";
+        else if (isRunning && _item.IsVideoPage)
+            ConnHintText.Text = "Değişiklik sonraki video/devamda uygulanır";
+        else if (isRunning)
+            ConnHintText.Text = "İndirme sırasında da artırıp azaltabilirsiniz";
         else
             ConnHintText.Text = "Yeni bağlantı sayısını seçip Başlat'a basın";
 
-        int activeCount = segSnapshot.Count(s => s.Status == SegmentStatus.Downloading);
+        int activeCount = segSnapshot.Count(s => s.Status is SegmentStatus.Downloading or SegmentStatus.Connecting);
         ActiveConnBadge.Text = isRunning ? $"{activeCount} / {_item.MaxConnections} aktif" : $"{_item.MaxConnections} bağlantı";
 
         if (isCompleted)

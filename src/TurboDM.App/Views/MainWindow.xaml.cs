@@ -325,7 +325,7 @@ public partial class MainWindow : Window
             suggestedTitle: req.SourceTitle,
             description: req.SourceTitle)
         {
-            Owner = IsVisible ? this : null,
+            Owner = (IsVisible && WindowState != WindowState.Minimized && IsActive) ? this : null,
             Referer = req.Referer,
             UserAgent = req.UserAgent,
             CookieHeader = req.Cookie,
@@ -360,7 +360,7 @@ public partial class MainWindow : Window
 
         var dlg = new AddDownloadDialog(_manager, initialUrl)
         {
-            Owner = IsVisible ? this : null
+            Owner = (IsVisible && WindowState != WindowState.Minimized && IsActive) ? this : null
         };
         dlg.ShowDialog();
     }
@@ -369,12 +369,20 @@ public partial class MainWindow : Window
     {
         if (_progressWindows.TryGetValue(item.Id, out var existing))
         {
-            existing.Activate();
+            SystemPowerService.BringWindowToForeground(existing);
             return;
         }
 
         var win = new DownloadProgressWindow(_manager, item);
         win.Closed += (_, _) => _progressWindows.Remove(item.Id);
+        win.SourceInitialized += (_, _) => SystemPowerService.PrepareForegroundActivation(win);
+        bool firstRender = false;
+        win.ContentRendered += (_, _) =>
+        {
+            if (firstRender) return;
+            firstRender = true;
+            SystemPowerService.BringWindowToForeground(win);
+        };
         _progressWindows[item.Id] = win;
         win.Show();
     }

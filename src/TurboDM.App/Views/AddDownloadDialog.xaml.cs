@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using TurboDM.App.Services;
 using TurboDM.Core.Models;
 using TurboDM.Core.Services;
 
@@ -38,6 +39,16 @@ public partial class AddDownloadDialog : Window
         _forceVideoPage = isVideoPage;
         _preferAudioOnly = audioOnly;
         _preferredQuality = preferredQuality;
+
+        bool initialForegroundApplied = false;
+        SourceInitialized += (_, _) => SystemPowerService.PrepareForegroundActivation(this);
+        ContentRendered += (_, _) =>
+        {
+            if (initialForegroundApplied)
+                return;
+            initialForegroundApplied = true;
+            SystemPowerService.BringWindowToForeground(this, recenterIfOutOfBounds: Owner is null);
+        };
 
         var queues = _manager.GetQueuesSnapshot();
         QueueCombo.ItemsSource = queues;

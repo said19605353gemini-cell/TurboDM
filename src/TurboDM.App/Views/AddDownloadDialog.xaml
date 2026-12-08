@@ -3,7 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Yeni İndirme - TurboDM"
         Width="560" SizeToContent="Height"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        ShowActivated="True"
         ResizeMode="NoResize"
         Background="{DynamicResource BgPrimary}"
         Foreground="{DynamicResource TextPrimary}">

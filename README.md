@@ -14,7 +14,7 @@
 
 ### İndirme Motoru (`TurboDM.Core`)
 - **Çoklu Bağlantılı Parçalı İndirme & Dinamik Bölme**: Dosyaları `1–32` arası paralel segmente ayırır; biten bağlantılar kalan en büyük segmenti dinamik olarak ikiye bölüp devralır.
-- **Durdurup Bağlantı Sayısı Değiştirme & Kaldığı Yerden Devam (Resume)**: İndirmeyi durdurup bağlantı sayısını (ör. `8 → 16`) yükselttikten sonra kaldığı bayttan (`RandomAccess.WriteAsync` + `.tdm.meta`) güvenle devam ettirir.
+- **Canlı Bağlantı Sayısı Değiştirme (1–32) & Kaldığı Yerden Devam (Resume)**: İndirmeyi durdurmaya gerek kalmadan aktif indirme sırasında bağlantı sayısını (ör. `2 → 16 → 4`) anlık artırıp azaltabilir; duraklatıldığında kaldığı bayttan (`RandomAccess.WriteAsync` + `.tdm.meta`) güvenle devam edebilirsiniz.
 - **Dahili HLS (`.m3u8`) İndirici**: Master/Media oynatma listeleri, `EXT-X-MAP` (fMP4) ve `AES-128` şifreli akışlar için dahili paralel indirici ve birleştirici.
 - **YouTube & 1000+ Video Sitesi Desteği**:
   - Video kalitesi seçimi (`4K`, `1080p`, `720p HD`, `480p`, `360p` H.264/MP4) ve sadece ses (`MP3` / `M4A`) indirme.
@@ -36,7 +36,7 @@
 
 ---
 
-## İndirme ve Kurulum (Son Kullanıcı İçin — v1.2.3)
+## İndirme ve Kurulum (Son Kullanıcı İçin — v1.2.4)
 
 ### Windows (`TurboDM-Windows.zip`)
 1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases/latest) sayfasından `TurboDM-Windows.zip` dosyasını indirip bir klasöre çıkarın *(ek .NET kurulumu gerekmez / self-contained)*.
@@ -44,11 +44,11 @@
 3. Uygulama içinde **Tarayıcı Eklentisi** butonuna tıklayarak `TarayiciEklentisi` klasörünü Chrome/Edge'e ekleyin.
 4. Video indirirken gereken `yt-dlp` ve `FFmpeg` araçları ilk kullanımda uygulama içinden otomatik kurulur.
 
-### Debian / Ubuntu Linux (`turbodm_1.2.3_amd64.deb`)
-1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases/latest) sayfasından `turbodm_1.2.3_amd64.deb` dosyasını indirin.
+### Debian / Ubuntu Linux (`turbodm_1.2.4_amd64.deb`)
+1. [Releases](https://github.com/said19605353gemini-cell/TurboDM/releases/latest) sayfasından `turbodm_1.2.4_amd64.deb` dosyasını indirin.
 2. Terminalden kurun:
    ```bash
-   sudo apt install ./turbodm_1.2.3_amd64.deb
+   sudo apt install ./turbodm_1.2.4_amd64.deb
    ```
 3. Uygulama menüsünden **TurboDM**'yi açın veya terminalden `turbodm` yazın.
    - Tarayıcı eklentisi dosyaları `/usr/share/turbodm/TarayiciEklentisi` yoluna kurulur.
@@ -68,7 +68,7 @@ TurboDM/
 ├── BrowserExtension/        # Chrome / Edge / Brave Manifest V3 eklentisi
 ├── packaging/debian/        # .deb paket oluşturucu ve doğrulayıcı (build_deb.py)
 └── tests/
-    └── TurboDM.Tests/       # Yerel HTTP sunucusuyla uçtan uca entegrasyon ve birim testleri (13 test)
+    └── TurboDM.Tests/       # Yerel HTTP sunucusuyla uçtan uca entegrasyon ve birim testleri (14 test)
 ```
 
 **Gereksinimler**: [.NET 10 SDK](https://dotnet.microsoft.com/), `.deb` paketleme için Python 3.
@@ -91,7 +91,7 @@ py -3 packaging/debian/build_deb.py   # Linux'ta: python3 packaging/debian/build
 Her `v*` sürümü `.github/workflows/release.yml` üzerinden temiz GitHub Actions sunucularında derlenir, `actions/attest-build-provenance` ile Sigstore tabanlı kriptografik köken belgesi ve `SHA256SUMS.txt` dosyasıyla yayımlanır:
 ```bash
 gh attestation verify TurboDM-Windows.zip --owner said19605353gemini-cell
-gh attestation verify turbodm_1.2.3_amd64.deb --owner said19605353gemini-cell
+gh attestation verify turbodm_1.2.4_amd64.deb --owner said19605353gemini-cell
 ```
 
 ### 2. Ücretsiz Windows Güvenilir Kod İmzalama (SignPath Foundation Hazır Altyapısı)

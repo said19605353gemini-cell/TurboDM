@@ -139,7 +139,9 @@
           top: calc(100% + 6px);
           right: 0;
           min-width: 250px;
-          max-width: 320px;
+          max-width: min(320px, calc(100vw - 24px));
+          max-height: calc(100vh - 72px);
+          overflow-y: auto;
           background: rgba(15, 23, 42, 0.96);
           border: 1px solid #334155;
           border-radius: 10px;
@@ -147,6 +149,10 @@
           padding: 6px;
           display: none;
           backdrop-filter: blur(10px);
+        }
+        .menu.flip-up {
+          top: auto;
+          bottom: calc(100% + 6px);
         }
         .menu.open { display: block; }
         .menu-header {
@@ -216,12 +222,31 @@
     const pill = shadow.getElementById("tdm-pill");
     const dismiss = shadow.getElementById("tdm-dismiss");
 
+    function positionMenuWithinViewport() {
+      if (!shadow || !menuOpen) return;
+      const menuEl = shadow.getElementById("tdm-menu");
+      if (!menuEl) return;
+
+      const pillRect = pill.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - pillRect.bottom - 12;
+      const spaceAbove = pillRect.top - 12;
+
+      menuEl.classList.remove("flip-up");
+      const needed = Math.min(menuEl.scrollHeight || 300, window.innerHeight - 72);
+      const shouldFlipUp = spaceBelow < needed && spaceAbove > spaceBelow;
+      menuEl.classList.toggle("flip-up", shouldFlipUp);
+      const available = Math.max(140, Math.floor(shouldFlipUp ? spaceAbove : spaceBelow));
+      menuEl.style.maxHeight = `${available}px`;
+    }
+
     pill.addEventListener("click", (e) => {
       if (e.target === dismiss) return;
       e.stopPropagation();
       menuOpen = !menuOpen;
       renderMenuOptions();
-      shadow.getElementById("tdm-menu").classList.toggle("open", menuOpen);
+      const menuEl = shadow.getElementById("tdm-menu");
+      menuEl.classList.toggle("open", menuOpen);
+      if (menuOpen) positionMenuWithinViewport();
     });
 
     dismiss.addEventListener("click", (e) => {
@@ -383,6 +408,21 @@
 
     overlayHost.style.top = `${Math.round(topPx)}px`;
     overlayHost.style.left = `${Math.round(leftPx)}px`;
+
+    if (menuOpen) {
+      const menuEl = shadow.getElementById("tdm-menu");
+      if (menuEl) {
+        const pillEl = shadow.getElementById("tdm-pill");
+        const pillRect = pillEl.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - pillRect.bottom - 12;
+        const spaceAbove = pillRect.top - 12;
+        menuEl.classList.remove("flip-up");
+        const needed = Math.min(menuEl.scrollHeight || 300, window.innerHeight - 72);
+        const shouldFlipUp = spaceBelow < needed && spaceAbove > spaceBelow;
+        menuEl.classList.toggle("flip-up", shouldFlipUp);
+        menuEl.style.maxHeight = `${Math.max(140, Math.floor(shouldFlipUp ? spaceAbove : spaceBelow))}px`;
+      }
+    }
   }
 
   function scheduleUpdate() {
