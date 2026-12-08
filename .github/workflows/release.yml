@@ -208,6 +208,10 @@ jobs:
           tag_name: ${{ needs.build-windows.outputs.tag_name }}
           name: "TurboDM ${{ needs.build-windows.outputs.tag_name }}"
           generate_release_notes: true
+          body: |
+            ### Code signing policy
+            Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+            - Policy & Privacy: https://github.com/said19605353gemini-cell/TurboDM#code-signing-policy
           files: |
             release-assets/TurboDM-Windows.zip
             release-assets/turbodm_*_amd64.deb

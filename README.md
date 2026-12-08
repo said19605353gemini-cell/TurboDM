@@ -125,3 +125,20 @@ Windows SmartScreen / Defender uyarılarını kaldırmak için açık kaynak pro
 Yeni sürüm yayınlandıktan sonra yanlış uyarı oluşursa:
 - **Microsoft Defender**: [wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission) sayfasından **Software developer** seçerek `TurboDM-Windows.zip` / `TurboDM.exe` dosyasını gönderin.
 - **Avira**: [avira.com/en/analysis/submit-file](https://www.avira.com/en/analysis/submit-file) formundan **Suspected False Positive** seçerek taratın.
+
+---
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Committers and reviewers**: `@said19605353gemini-cell`
+- **Approvers**: `@said19605353gemini-cell`
+- **Build & verification**: Official binaries are built reproducibly on GitHub Actions from public source code and verified with GitHub Build Provenance Attestations and `SHA256SUMS.txt`.
+
+## Privacy Policy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+- Network requests occur strictly when the user adds or initiates a download, probes a URL, or explicitly uses/triggers the on-demand `yt-dlp` / `FFmpeg` tool installer.
+- Optional browser extension (`BrowserExtension/`) communicates strictly over local loopback (`127.0.0.1`) with the user's running TurboDM instance and forwards cookies/headers solely for the user-requested download. No telemetry, analytics, or tracking data is collected or transmitted.
