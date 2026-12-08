@@ -15,7 +15,7 @@ import tarfile
 import time
 from pathlib import Path
 
-VERSION = "1.2.2"
+DEFAULT_VERSION = "1.2.2"
 PACKAGE_NAME = "turbodm"
 ARCH = "amd64"
 
@@ -77,7 +77,7 @@ def make_ar_archive(members: list[tuple[str, bytes, int]], mtime: int) -> bytes:
     return buf.getvalue()
 
 
-def build_deb(repo_root: Path, publish_dir: Path, out_deb: Path) -> None:
+def build_deb(repo_root: Path, publish_dir: Path, out_deb: Path, version: str = DEFAULT_VERSION) -> None:
     if not (publish_dir / "TurboDM").is_file():
         raise FileNotFoundError(f"Missing Linux binary in {publish_dir}")
 
@@ -157,7 +157,7 @@ def build_deb(repo_root: Path, publish_dir: Path, out_deb: Path) -> None:
     # 2. Build control.tar.gz
     control_text = (
         f"Package: {PACKAGE_NAME}\n"
-        f"Version: {VERSION}\n"
+        f"Version: {version}\n"
         "Section: net\n"
         "Priority: optional\n"
         f"Architecture: {ARCH}\n"
@@ -296,10 +296,15 @@ def verify_deb(deb_path: Path) -> None:
 
 
 def main() -> int:
+    raw_ver = os.environ.get("TURBODM_VERSION", DEFAULT_VERSION).strip()
+    if len(sys.argv) >= 2 and sys.argv[1].strip():
+        raw_ver = sys.argv[1].strip()
+    version = raw_ver.lstrip("vV") or DEFAULT_VERSION
+
     repo_root = Path(__file__).resolve().parents[2]
     publish_dir = repo_root / "dist-linux-x64"
-    out_deb = repo_root / f"{PACKAGE_NAME}_{VERSION}_{ARCH}.deb"
-    build_deb(repo_root, publish_dir, out_deb)
+    out_deb = repo_root / f"{PACKAGE_NAME}_{version}_{ARCH}.deb"
+    build_deb(repo_root, publish_dir, out_deb, version=version)
     verify_deb(out_deb)
     return 0
 

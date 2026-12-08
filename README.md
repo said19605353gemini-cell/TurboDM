@@ -98,3 +98,28 @@ src/TurboDM.App/bin/Release/net10.0-windows/TurboDM.exe
 2. Sağ üstten **Geliştirici modu (Developer mode)** anahtarını açın.
 3. **Paketlenmemiş öğe yükle (Load unpacked)** butonuna tıklayıp `BrowserExtension/` klasörünü seçin.
 4. TurboDM masaüstü uygulaması açıkken indirmeler ve videonun sağ üst köşesindeki indirme butonu otomatik çalışır.
+
+---
+
+## Kod İmzalama, Doğrulama ve SmartScreen / Antivirüs Uyarısını Önleme
+
+### 1. Ücretsiz GitHub Build Provenance & SHA-256 Doğrulama (Otomatik Aktif)
+Her `v*` sürümü `.github/workflows/release.yml` üzerinden temiz GitHub Actions sunucularında derlenir, `actions/attest-build-provenance` ile kriptografik olarak imzalanır ve `SHA256SUMS.txt` ile yayımlanır. Herhangi bir indirilen sürümü doğrulamak için:
+```bash
+gh attestation verify TurboDM-Windows.zip --owner said19605353gemini-cell
+gh attestation verify turbodm_1.2.2_amd64.deb --owner said19605353gemini-cell
+```
+
+### 2. Ücretsiz Windows Güvenilir Kod İmzalama (SignPath Foundation)
+Windows SmartScreen / Defender uyarılarını kaldırmak için açık kaynak projelere ücretsiz güvenilir Authenticode imzası sağlayan **SignPath Foundation** iş akışı hazırdır:
+1. Repo **Public** ve **MIT** (`LICENSE`) lisanslıdır.
+2. [signpath.org](https://signpath.org/) adresinden açık kaynak (SignPath Foundation) başvurusu yapın ve SignPath GitHub App'i `said19605353gemini-cell/TurboDM` reposuna bağlayın.
+3. SignPath panelinden proje slug (`TurboDM`), artifact yapılandırması ve `release-signing` / `test-signing` politikasını oluşturun.
+4. GitHub deponuzda **Settings → Secrets and variables → Actions** altına şunları ekleyin:
+   - **Variable** `SIGNPATH_ORGANIZATION_ID`: SignPath organizasyon kimliğiniz
+   - **Secret** `SIGNPATH_API_TOKEN`: SignPath CI API token'ınız
+   - *(Opsiyonel Variable)* `SIGNPATH_PROJECT_SLUG`: Proje adınız `TurboDM` dışında ise
+5. Bundan sonraki her yeni sürüm (`git tag vX.Y.Z && git push origin vX.Y.Z`) otomatik olarak imzalanır.
+
+### 3. Microsoft Defender Yanlış Pozitif (False Positive) Bildirimi
+Yeni sürüm yayınlandıktan sonra Microsoft Security Intelligence sayfasından ([wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission)) **Software developer** seçerek `TurboDM-Windows.zip` dosyasını taratıp güvenlik tanımlarını güncelletebilirsiniz.

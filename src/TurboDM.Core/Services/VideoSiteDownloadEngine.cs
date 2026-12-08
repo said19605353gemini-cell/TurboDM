@@ -21,6 +21,39 @@ public sealed partial class VideoSiteDownloadEngine
         onProgress?.Invoke(item);
 
         var probePsi = VideoSiteService.CreateYtDlpProcessStartInfo(settings);
+        if (probePsi is null && string.IsNullOrWhiteSpace(settings.CustomYtDlpPath))
+        {
+            try
+            {
+                item.TransientStatusDetail = "Video motoru (yt-dlp) indiriliyor...";
+                onProgress?.Invoke(item);
+                var ytProgress = new Progress<double>(pct =>
+                {
+                    item.TransientStatusDetail = $"Video motoru (yt-dlp) kuruluyor: %{pct:0}";
+                    onProgress?.Invoke(item);
+                });
+                await new VideoSiteService().InstallYtDlpAsync(settings, ytProgress, ct).ConfigureAwait(false);
+                probePsi = VideoSiteService.CreateYtDlpProcessStartInfo(settings);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                item.TransientStatusDetail = null;
+                item.Status = DownloadStatus.Paused;
+                item.SpeedBytesPerSec = 0;
+                onProgress?.Invoke(item);
+                return;
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLogger.LogException("YtDlpInstall", ex, item, "Otomatik yt-dlp kurulumu başarısız oldu");
+                item.TransientStatusDetail = null;
+                item.Status = DownloadStatus.Error;
+                item.ErrorMessage = $"Video motoru (yt-dlp) kurulamadı: {ex.Message}";
+                onProgress?.Invoke(item);
+                return;
+            }
+        }
+
         if (probePsi is null)
         {
             item.TransientStatusDetail = null;

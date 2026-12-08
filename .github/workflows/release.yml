@@ -1,0 +1,214 @@
+name: Release (Build, Sign & Attest)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Sürüm numarası (ör. 1.2.3)'
+        required: false
+        default: '1.2.2'
+      create_release:
+        description: 'GitHub Release olarak yayınla'
+        type: boolean
+        default: false
+      signpath_policy:
+        description: 'SignPath politikası (SignPath bağlıysa)'
+        type: choice
+        default: 'release-signing'
+        options:
+          - release-signing
+          - test-signing
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+  actions: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Resolve version metadata
+        id: meta
+        shell: pwsh
+        run: |
+          $raw = "${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($raw)) { $raw = "1.2.2" }
+          $ver = $raw.TrimStart('v', 'V')
+          $tag = "v$ver"
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+          echo "tag_name=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build & run all tests
+        run: |
+          dotnet build TurboDM.slnx -c Release
+          dotnet run --project tests/TurboDM.Tests/TurboDM.Tests.csproj -c Release --no-build
+
+      - name: Publish Windows self-contained bundle
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          dotnet publish src/TurboDM.App/TurboDM.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:Version=$ver -o dist-win-x64
+          Get-ChildItem dist-win-x64 -Filter *.pdb -Recurse | Remove-Item -Force
+          Copy-Item BrowserExtension dist-win-x64/TarayiciEklentisi -Recurse -Force
+
+      - name: Optional CA PFX Code Signing (if WINDOWS_PFX_BASE64 secret configured)
+        shell: pwsh
+        env:
+          PFX_B64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PFX_PASS: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+          SP_ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:PFX_B64) -or -not [string]::IsNullOrWhiteSpace($env:SP_ORG)) {
+            Write-Host "Skipping manual PFX signing (PFX secret not set or SignPath configured)."
+            exit 0
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Filter signtool.exe -Recurse |
+                      Where-Object { $_.FullName -match '\\x64\\' } |
+                      Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw "signtool.exe not found on runner" }
+          $targets = @("dist-win-x64/TurboDM.exe", "dist-win-x64/TurboDM.dll", "dist-win-x64/TurboDM.Core.dll")
+          foreach ($f in $targets) {
+            if (Test-Path $f) {
+              & $signtool sign /f $pfxPath /p $env:PFX_PASS /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $f
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          }
+          Remove-Item $pfxPath -Force
+
+      - name: Upload unsigned Windows build artifact for SignPath
+        id: upload_unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned-${{ steps.meta.outputs.version }}
+          path: dist-win-x64/**
+          if-no-files-found: error
+
+      - name: Sign Windows binaries via SignPath Foundation
+        id: signpath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'TurboDM' }}
+          signing-policy-slug: ${{ inputs.signpath_policy || vars.SIGNPATH_SIGNING_POLICY || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload_unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist-win-signed
+
+      - name: Package TurboDM-Windows.zip
+        shell: pwsh
+        run: |
+          $sourceDir = if (Test-Path "dist-win-signed/TurboDM.exe") { "dist-win-signed" } else { "dist-win-x64" }
+          Write-Host "Packaging Windows zip from: $sourceDir"
+          $sig = Get-AuthenticodeSignature (Join-Path $sourceDir "TurboDM.exe")
+          Write-Host "TurboDM.exe Authenticode Status: $($sig.Status) | Subject: $($sig.SignerCertificate.Subject)"
+          $zipOut = Join-Path $PWD "TurboDM-Windows.zip"
+          if (Test-Path $zipOut) { Remove-Item $zipOut -Force }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $sourceDir).Path, $zipOut, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+
+      - name: Attest Windows zip provenance (Sigstore / GitHub)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: 'TurboDM-Windows.zip'
+
+      - name: Upload release Windows zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: TurboDM-Windows.zip
+
+  build-linux:
+    needs: build-windows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Publish Linux & build Debian .deb
+        env:
+          TURBODM_VERSION: ${{ needs.build-windows.outputs.version }}
+        run: |
+          dotnet publish src/TurboDM.Linux/TurboDM.Linux.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=false -p:Version=$TURBODM_VERSION -o dist-linux-x64
+          python3 packaging/debian/build_deb.py "$TURBODM_VERSION"
+          dpkg-deb --info "turbodm_${TURBODM_VERSION}_amd64.deb"
+
+      - name: Attest Debian .deb provenance (Sigstore / GitHub)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: 'turbodm_*_amd64.deb'
+
+      - name: Upload release Debian package
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: turbodm_*_amd64.deb
+
+  publish-release:
+    needs: [ build-windows, build-linux ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          pattern: 'release-*'
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt & verify signing summary
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Attest SHA256SUMS.txt provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: 'release-assets/SHA256SUMS.txt'
+
+      - name: Upload final checksums artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-checksums
+          path: release-assets/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: ${{ github.ref_type == 'tag' || inputs.create_release == true }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.build-windows.outputs.tag_name }}
+          name: "TurboDM ${{ needs.build-windows.outputs.tag_name }}"
+          generate_release_notes: true
+          files: |
+            release-assets/TurboDM-Windows.zip
+            release-assets/turbodm_*_amd64.deb
+            release-assets/SHA256SUMS.txt
